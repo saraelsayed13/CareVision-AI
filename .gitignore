@@ -1,0 +1,33 @@
+# Secrets & Environment Variables (NEVER commit API keys!)
+.env
+*.env
+!.env.example
+
+# Python Virtual Environments & Caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Local Vector DB, Generated RAG Index & Personal Chat History
+# (Rebuild locally with: python build_rag_index.py)
+neurovision_ai/rag_store/
+
+# Large Model Checkpoints (>25MB; place trained .pt weights in neurovision_ai/models/)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+neurovision_ai/models/archive_v3/
+
+# Raw Intermediate MedQuAD Downloads (already unified into knowledge_base/*.md)
+neurovision_ai/knowledge_base/medquad/
+
+# Archives & OS Junk
+*.zip
+*.tar.gz
+*.parquet
+.DS_Store
+Thumbs.db

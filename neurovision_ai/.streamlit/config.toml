@@ -1,0 +1,24 @@
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Hides Deploy button and developer menu; hides stack traces from end users
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[theme]
+base = "light"
+primaryColor = "#1E6F68"
+backgroundColor = "#F5F7F6"
+secondaryBackgroundColor = "#EDF2EF"
+textColor = "#14302E"
+baseRadius = "large"
+font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#EDF2EF"
+secondaryBackgroundColor = "#E3EBE7"

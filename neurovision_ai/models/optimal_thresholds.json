@@ -1,0 +1,8 @@
+{
+  "epidural": 0.81,
+  "intraparenchymal": 0.6,
+  "intraventricular": 0.71,
+  "subarachnoid": 0.54,
+  "subdural": 0.67,
+  "any": 0.68
+}

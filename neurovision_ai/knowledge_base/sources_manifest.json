@@ -1,0 +1,975 @@
+{
+  "created_utc": "2026-12-10T16:57:05Z",
+  "total_documents": 106,
+  "neuro_documents": 48,
+  "general_documents": 58,
+  "total_characters": 753253,
+  "sources": [
+    {
+      "file": "general/acid_reflux_gerd_nhs.md",
+      "category": "general",
+      "title": "Heartburn and acid reflux",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/",
+      "chars": 4242,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/allergies_nhs.md",
+      "category": "general",
+      "title": "Allergies",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/allergies/",
+      "chars": 3988,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/anaemia_who.md",
+      "category": "general",
+      "title": "Anaemia",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/anaemia",
+      "chars": 8765,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/antibiotics_nhs.md",
+      "category": "general",
+      "title": "Antibiotics",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/antibiotics/",
+      "chars": 6371,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/anticoagulants_blood_thinners_nhs.md",
+      "category": "general",
+      "title": "Anticoagulant medicines",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/anticoagulants/",
+      "chars": 4298,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/antihistamines_nhs.md",
+      "category": "general",
+      "title": "Antihistamines",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/antihistamines/",
+      "chars": 6009,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/antimicrobial_resistance_who.md",
+      "category": "general",
+      "title": "Antimicrobial resistance",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/antimicrobial-resistance",
+      "chars": 10323,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/asthma_who.md",
+      "category": "general",
+      "title": "Asthma",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/asthma",
+      "chars": 8221,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/back_pain_nhs.md",
+      "category": "general",
+      "title": "Back pain",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/back-pain/",
+      "chars": 3743,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/blood_glucose_api.md",
+      "category": "general",
+      "title": "Blood Glucose",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/bloodglucose.html",
+      "chars": 4352,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/cardiovascular_diseases_who.md",
+      "category": "general",
+      "title": "Cardiovascular diseases (CVDs)",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)",
+      "chars": 10191,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/chest_pain_nhs.md",
+      "category": "general",
+      "title": "Chest pain",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/chest-pain/",
+      "chars": 2273,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/common_cold_nhs.md",
+      "category": "general",
+      "title": "Common cold",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/common-cold/",
+      "chars": 4697,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/constipation_nhs.md",
+      "category": "general",
+      "title": "Constipation",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/constipation/",
+      "chars": 4118,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/copd_who.md",
+      "category": "general",
+      "title": "Chronic obstructive pulmonary disease (COPD)",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/chronic-obstructive-pulmonary-disease-(copd)",
+      "chars": 8812,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/cough_nhs.md",
+      "category": "general",
+      "title": "Cough",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/cough/",
+      "chars": 2655,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/dehydration_nhs.md",
+      "category": "general",
+      "title": "Dehydration",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/dehydration/",
+      "chars": 4368,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/diabetes_who.md",
+      "category": "general",
+      "title": "Diabetes",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/diabetes",
+      "chars": 8281,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/diarrhoea_and_vomiting_nhs.md",
+      "category": "general",
+      "title": "Diarrhoea and vomiting",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/diarrhoea-and-vomiting/",
+      "chars": 4651,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/dizziness_nhs.md",
+      "category": "general",
+      "title": "Dizziness",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/dizziness/",
+      "chars": 2038,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/fatigue_tiredness_nhs.md",
+      "category": "general",
+      "title": "Tiredness and fatigue",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/tiredness-and-fatigue/",
+      "chars": 3155,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/fever_in_adults_nhs.md",
+      "category": "general",
+      "title": "High temperature (fever) in adults",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/fever-in-adults/",
+      "chars": 2901,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/headaches_general_nhs.md",
+      "category": "general",
+      "title": "Headaches",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/headaches/",
+      "chars": 2568,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/healthy_diet_who.md",
+      "category": "general",
+      "title": "Healthy diet",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "chars": 20612,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/healthy_sleep_api.md",
+      "category": "general",
+      "title": "Healthy Sleep",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/healthysleep.html",
+      "chars": 4951,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/heart_attack_nhs.md",
+      "category": "general",
+      "title": "Heart attack",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/heart-attack/",
+      "chars": 5616,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/high_cholesterol_nhs.md",
+      "category": "general",
+      "title": "High cholesterol",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/high-cholesterol/",
+      "chars": 777,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/hypertension_who.md",
+      "category": "general",
+      "title": "Hypertension",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/hypertension",
+      "chars": 9130,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/hyperthyroidism_nhs.md",
+      "category": "general",
+      "title": "Overactive thyroid (hyperthyroidism)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/overactive-thyroid-hyperthyroidism/",
+      "chars": 3245,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/hypothyroidism_nhs.md",
+      "category": "general",
+      "title": "Underactive thyroid (hypothyroidism)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/underactive-thyroid-hypothyroidism/",
+      "chars": 4881,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/ibuprofen_nhs.md",
+      "category": "general",
+      "title": "Ibuprofen for adults: painkiller that also treats inflammation",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/medicines/ibuprofen-for-adults/about-ibuprofen-for-adults/",
+      "chars": 7325,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/insomnia_nhs.md",
+      "category": "general",
+      "title": "Insomnia",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/insomnia/",
+      "chars": 4108,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/kidney_stones_nhs.md",
+      "category": "general",
+      "title": "Kidney stones",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/kidney-stones/",
+      "chars": 4267,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/lab_cbc_medlineplus.md",
+      "category": "general",
+      "title": "Complete Blood Count (CBC)",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+      "chars": 7026,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_cholesterol_medlineplus.md",
+      "category": "general",
+      "title": "Cholesterol Levels",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "chars": 14018,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_creatinine_kidney_medlineplus.md",
+      "category": "general",
+      "title": "Creatinine Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "chars": 13973,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_crp_inflammation_medlineplus.md",
+      "category": "general",
+      "title": "C-Reactive Protein (CRP) Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "chars": 7841,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_ferritin_iron_medlineplus.md",
+      "category": "general",
+      "title": "Ferritin Blood Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "chars": 8674,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_hba1c_medlineplus.md",
+      "category": "general",
+      "title": "Hemoglobin A1C (HbA1c) Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+      "chars": 10551,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_liver_function_medlineplus.md",
+      "category": "general",
+      "title": "Liver Function Tests",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "chars": 8701,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_tsh_thyroid_medlineplus.md",
+      "category": "general",
+      "title": "TSH (Thyroid-stimulating hormone) Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "chars": 11498,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_urinalysis_medlineplus.md",
+      "category": "general",
+      "title": "Urinalysis",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003579.htm",
+      "chars": 4188,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_vitamin_b12_medlineplus.md",
+      "category": "general",
+      "title": "Vitamin B Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/vitamin-b-test/",
+      "chars": 10577,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/lab_vitamin_d_medlineplus.md",
+      "category": "general",
+      "title": "Vitamin D Test",
+      "source": "NIH MedlinePlus Lab Tests",
+      "url": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "chars": 10418,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/low_blood_pressure_nhs.md",
+      "category": "general",
+      "title": "Low blood pressure (hypotension)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/low-blood-pressure-hypotension/",
+      "chars": 2377,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/medication_errors_api.md",
+      "category": "general",
+      "title": "Medication Errors",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/medicationerrors.html",
+      "chars": 1639,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/metformin_nhs.md",
+      "category": "general",
+      "title": "Metformin: a medicine to treat type 2 diabetes",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/medicines/metformin/about-metformin/",
+      "chars": 6490,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/nsaids_painkillers_nhs.md",
+      "category": "general",
+      "title": "NSAIDs",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/nsaids/",
+      "chars": 3078,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/obesity_who.md",
+      "category": "general",
+      "title": "Obesity and overweight",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
+      "chars": 13438,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/pain_relievers_api.md",
+      "category": "general",
+      "title": "Pain Relievers",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/painrelievers.html",
+      "chars": 2475,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/paracetamol_nhs.md",
+      "category": "general",
+      "title": "Paracetamol for adults: painkiller for pain and high temperature",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/medicines/paracetamol-for-adults/about-paracetamol-for-adults/",
+      "chars": 5776,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/physical_activity_who.md",
+      "category": "general",
+      "title": "Physical activity",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+      "chars": 10754,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/pneumonia_nhs.md",
+      "category": "general",
+      "title": "Pneumonia",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/pneumonia/",
+      "chars": 3996,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "general/shortness_of_breath_nhs.md",
+      "category": "general",
+      "title": "Shortness of breath",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/shortness-of-breath/",
+      "chars": 2233,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/sore_throat_nhs.md",
+      "category": "general",
+      "title": "Sore throat",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/sore-throat/",
+      "chars": 3338,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/statins_nhs.md",
+      "category": "general",
+      "title": "Statins",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/statins/",
+      "chars": 4202,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "general/stomach_ache_nhs.md",
+      "category": "general",
+      "title": "Stomach ache",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/stomach-ache/",
+      "chars": 2195,
+      "retrieved_utc": "2026-12-10T16:57:04Z"
+    },
+    {
+      "file": "general/uti_nhs.md",
+      "category": "general",
+      "title": "Urinary tract infections (UTIs)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/",
+      "chars": 7814,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/alzheimers_disease_nhs.md",
+      "category": "neuro",
+      "title": "Alzheimer's disease",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/alzheimers-disease/",
+      "chars": 6592,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/aneurysms_api.md",
+      "category": "neuro",
+      "title": "Brain Aneurysm",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/brainaneurysm.html",
+      "chars": 996,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/benign_brain_tumour_meningioma_nhs.md",
+      "category": "neuro",
+      "title": "Non-cancerous (benign) brain tumours",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/benign-brain-tumour/",
+      "chars": 6845,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/brain_aneurysm_nhs.md",
+      "category": "neuro",
+      "title": "Brain aneurysm",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/brain-aneurysm/",
+      "chars": 4170,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/brain_tumor_adults_medlineplus.md",
+      "category": "neuro",
+      "title": "Brain tumor - primary - adults",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/007222.htm",
+      "chars": 8792,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/brain_tumors_api.md",
+      "category": "neuro",
+      "title": "Brain Tumors",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/braintumors.html",
+      "chars": 1063,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/brain_tumours_overview_nhs.md",
+      "category": "neuro",
+      "title": "Brain tumours",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/brain-tumours/",
+      "chars": 5019,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/chronic_subdural_hematoma_medlineplus.md",
+      "category": "neuro",
+      "title": "Chronic subdural hematoma",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000781.htm",
+      "chars": 4708,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/concussion_api.md",
+      "category": "neuro",
+      "title": "Concussion",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/concussion.html",
+      "chars": 2476,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/ct_scan_nhs.md",
+      "category": "neuro",
+      "title": "CT scan",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/ct-scan/",
+      "chars": 3864,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/dementia_who.md",
+      "category": "neuro",
+      "title": "Dementia",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/dementia",
+      "chars": 11341,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/epidural_hematoma_medlineplus.md",
+      "category": "neuro",
+      "title": "Epidural hematoma",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/001412.htm",
+      "chars": 6733,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/epilepsy_nhs.md",
+      "category": "neuro",
+      "title": "Epilepsy",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/epilepsy/",
+      "chars": 9203,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/epilepsy_who.md",
+      "category": "neuro",
+      "title": "Epilepsy",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/epilepsy",
+      "chars": 10307,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/head_ct_scan_medlineplus.md",
+      "category": "neuro",
+      "title": "Head CT scan",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003786.htm",
+      "chars": 6224,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/head_injury_concussion_nhs.md",
+      "category": "neuro",
+      "title": "Head injury and concussion",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/head-injury-and-concussion/",
+      "chars": 2813,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/head_mri_scan_medlineplus.md",
+      "category": "neuro",
+      "title": "Head MRI",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/003791.htm",
+      "chars": 6626,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/headaches_nhs.md",
+      "category": "neuro",
+      "title": "Headaches",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/headaches/",
+      "chars": 2568,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/hemorrhagic_stroke_api.md",
+      "category": "neuro",
+      "title": "Hemorrhagic Stroke",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/hemorrhagicstroke.html",
+      "chars": 3010,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/hydrocephalus_nhs.md",
+      "category": "neuro",
+      "title": "Hydrocephalus",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/hydrocephalus/",
+      "chars": 4576,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/intraventricular_hemorrhage_medlineplus.md",
+      "category": "neuro",
+      "title": "Intraventricular hemorrhage of the newborn",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/007301.htm",
+      "chars": 5168,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/ischemic_stroke_api.md",
+      "category": "neuro",
+      "title": "Ischemic Stroke",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/ischemicstroke.html",
+      "chars": 3146,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/malignant_brain_tumour_symptoms_nhs.md",
+      "category": "neuro",
+      "title": "Symptoms of a malignant brain tumour (brain cancer)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/malignant-brain-tumour/symptoms/",
+      "chars": 2526,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/malignant_brain_tumour_treatment_nhs.md",
+      "category": "neuro",
+      "title": "Treatment for a malignant brain tumour (brain cancer)",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/malignant-brain-tumour/treatment/",
+      "chars": 3004,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/meningitis_who.md",
+      "category": "neuro",
+      "title": "Meningitis",
+      "source": "WHO (World Health Organization)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/meningitis",
+      "chars": 10877,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/migraine_nhs.md",
+      "category": "neuro",
+      "title": "Migraine",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/migraine/",
+      "chars": 5038,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/mri_scan_nhs.md",
+      "category": "neuro",
+      "title": "MRI scan",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/mri-scan/",
+      "chars": 3997,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/nci_adult_brain_glioma_pdq_nih.md",
+      "category": "neuro",
+      "title": "Adult Central Nervous System Tumors Treatment - NCI",
+      "source": "NIH NCI (National Cancer Institute PDQ)",
+      "url": "https://www.cancer.gov/types/brain/patient/adult-brain-treatment-pdq",
+      "chars": 42037,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/nci_meningioma_nih.md",
+      "category": "neuro",
+      "title": "Meningioma: Diagnosis and Treatment - NCI",
+      "source": "NIH NCI (National Cancer Institute)",
+      "url": "https://www.cancer.gov/rare-brain-spine-tumor/tumors/meningioma",
+      "chars": 6379,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/nci_pituitary_pdq_nih.md",
+      "category": "neuro",
+      "title": "Treatment for Pituitary Tumors - NCI",
+      "source": "NIH NCI (National Cancer Institute PDQ)",
+      "url": "https://www.cancer.gov/types/pituitary/patient/pituitary-treatment-pdq",
+      "chars": 7758,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/ninds_alzheimers_nih.md",
+      "category": "neuro",
+      "title": "Alzheimer's Disease | National Institute of Neurological Disorders and Stroke",
+      "source": "NIH NINDS (National Institute of Neurological Disorders & Stroke)",
+      "url": "https://www.ninds.nih.gov/health-information/disorders/alzheimers-disease",
+      "chars": 3199,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/ninds_brain_tumors_nih.md",
+      "category": "neuro",
+      "title": "Brain and Spinal Cord Tumors | National Institute of Neurological Disorders and Stroke",
+      "source": "NIH NINDS (National Institute of Neurological Disorders & Stroke)",
+      "url": "https://www.ninds.nih.gov/health-information/disorders/brain-and-spinal-cord-tumors",
+      "chars": 22505,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/ninds_cerebral_aneurysms_nih.md",
+      "category": "neuro",
+      "title": "Cerebral Aneurysms | National Institute of Neurological Disorders and Stroke",
+      "source": "NIH NINDS (National Institute of Neurological Disorders & Stroke)",
+      "url": "https://www.ninds.nih.gov/health-information/disorders/cerebral-aneurysms",
+      "chars": 14601,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/ninds_epilepsy_nih.md",
+      "category": "neuro",
+      "title": "Epilepsy and Seizures | National Institute of Neurological Disorders and Stroke",
+      "source": "NIH NINDS (National Institute of Neurological Disorders & Stroke)",
+      "url": "https://www.ninds.nih.gov/health-information/disorders/epilepsy-and-seizures",
+      "chars": 45826,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/ninds_tbi_nih.md",
+      "category": "neuro",
+      "title": "Traumatic Brain Injury (TBI) | National Institute of Neurological Disorders and Stroke",
+      "source": "NIH NINDS (National Institute of Neurological Disorders & Stroke)",
+      "url": "https://www.ninds.nih.gov/health-information/disorders/traumatic-brain-injury-tbi",
+      "chars": 26991,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/pituitary_disorders_api.md",
+      "category": "neuro",
+      "title": "Pituitary Disorders",
+      "source": "NIH MedlinePlus Health Topics API",
+      "url": "https://medlineplus.gov/pituitarydisorders.html",
+      "chars": 402,
+      "retrieved_utc": "2026-12-10T16:57:05Z"
+    },
+    {
+      "file": "neuro/pituitary_tumor_medlineplus.md",
+      "category": "neuro",
+      "title": "Pituitary tumor",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000704.htm",
+      "chars": 5978,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/radiologyinfo_brain_tumor_rsna.md",
+      "category": "neuro",
+      "title": "Brain Tumors",
+      "source": "RSNA / ACR RadiologyInfo",
+      "url": "https://www.radiologyinfo.org/en/info/braintumor",
+      "chars": 10757,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/radiologyinfo_head_ct_rsna.md",
+      "category": "neuro",
+      "title": "Head CT (Computed Tomography, CAT scan)",
+      "source": "RSNA / ACR RadiologyInfo",
+      "url": "https://www.radiologyinfo.org/en/info/headct",
+      "chars": 7785,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/radiologyinfo_head_mri_rsna.md",
+      "category": "neuro",
+      "title": "Brain MRI",
+      "source": "RSNA / ACR RadiologyInfo",
+      "url": "https://www.radiologyinfo.org/en/info/headmr",
+      "chars": 6464,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/radiologyinfo_stroke_rsna.md",
+      "category": "neuro",
+      "title": "Stroke - Diagnosis, Evaluation and Treatment",
+      "source": "RSNA / ACR RadiologyInfo",
+      "url": "https://www.radiologyinfo.org/en/info/stroke",
+      "chars": 8601,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/stroke_medlineplus.md",
+      "category": "neuro",
+      "title": "Stroke",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000726.htm",
+      "chars": 14016,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/stroke_symptoms_nhs.md",
+      "category": "neuro",
+      "title": "Symptoms of a stroke",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/stroke/symptoms/",
+      "chars": 1262,
+      "retrieved_utc": "2026-12-10T16:57:02Z"
+    },
+    {
+      "file": "neuro/stroke_treatment_nhs.md",
+      "category": "neuro",
+      "title": "Treatment for a stroke",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/stroke/treatment/",
+      "chars": 744,
+      "retrieved_utc": "2026-12-10T16:57:03Z"
+    },
+    {
+      "file": "neuro/subarachnoid_haemorrhage_nhs.md",
+      "category": "neuro",
+      "title": "Subarachnoid haemorrhage",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/subarachnoid-haemorrhage/",
+      "chars": 5900,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/subarachnoid_hemorrhage_medlineplus.md",
+      "category": "neuro",
+      "title": "Subarachnoid hemorrhage",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000701.htm",
+      "chars": 6824,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    },
+    {
+      "file": "neuro/subdural_haematoma_nhs.md",
+      "category": "neuro",
+      "title": "Subdural haematoma",
+      "source": "NHS (UK National Health Service)",
+      "url": "https://www.nhs.uk/conditions/subdural-haematoma/",
+      "chars": 4297,
+      "retrieved_utc": "2026-12-10T16:57:00Z"
+    },
+    {
+      "file": "neuro/subdural_hematoma_medlineplus.md",
+      "category": "neuro",
+      "title": "Subdural hematoma",
+      "source": "NIH MedlinePlus Medical Encyclopedia",
+      "url": "https://medlineplus.gov/ency/article/000713.htm",
+      "chars": 6043,
+      "retrieved_utc": "2026-12-10T16:57:01Z"
+    }
+  ],
+  "medquad": {
+    "source": "NIH MedQuAD (keivalya/MedQuad-MedicalQnADataset / abachaa/MedQuAD)",
+    "url": "https://huggingface.co/datasets/keivalya/MedQuad-MedicalQnADataset",
+    "general_qa_pairs": 16290,
+    "neuro_filtered_qa_pairs": 757,
+    "files": {
+      "general": "medquad/medquad_general.jsonl",
+      "neuro": "medquad/medquad_neuro.jsonl"
+    }
+  },
+  "system_guide": "neuro/00_neurovision_ai_guide.md",
+  "updated_utc": "2026-12-10T17:15:04Z"
+}
