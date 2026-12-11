@@ -24,7 +24,7 @@ Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical R
 flowchart LR
     U[User: Text / Voice / Brain Scan] --> W{Workspace}
     W -->|Medical Consultation| G[General Hybrid RAG<br/>Qdrant + BM25 RRF]
-    W -->|Brain Scan & Neurology| R[Modality Router<br/>CT vs MRI]
+    W -->|Brain Scan & Neurology| R[Modality Routing<br/>CT vs MRI]
     R -->|Head CT| CT[Hemorrhage CNN<br/>DenseNet121 + Grad-CAM]
     R -->|Brain MRI| MRI[Brain Tumor CNN<br/>DenseNet121 + Grad-CAM]
     CT -->|Read-Only JSON| N[Neurology Hybrid RAG<br/>Scan-Aware Explanation]
@@ -35,40 +35,57 @@ flowchart LR
 
 ## Core Modules
 
-- **Brain Imaging (`vision/`):** Decodes Head CT DICOM (HU calibration + 3-channel Brain/Subdural/Bone windowing) and PNG/JPG scans, runs DenseNet121 with Flip TTA, and renders Pure-PyTorch Grad-CAM heatmaps. Modularly extensible to Brain MRI tumor classification and CT/MRI routing.
+- **Head CT Hemorrhage Screening (`vision/`):** Calibrated DICOM Hounsfield Units (HU), 12-bit fix, 3-channel neuroradiology windowing (Brain, Subdural, Bone), patient-level zero-leakage split, DenseNet121 multi-label detection (Binary + 5 subtypes) with Flip TTA, and Pure-PyTorch Grad-CAM.
+- **Brain MRI Tumor Classification (`vision/`):** SHA-256 + perceptual dHash leak-free splits, automatic Brain ROI contour cropping, 1st-99th percentile intensity standardization, domain-generalization augmentations, DenseNet121 4-class screening (Glioma, Meningioma, Pituitary, No Tumor) with Flip TTA, and Grad-CAM.
 - **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
-- **Neurology Assistant (`rag/`):** Scan-aware specialist backed by NIH NINDS, NCI, and RSNA. Strict safety boundary: only the CNN analyzes images; the assistant explains predictions as read-only context.
+- **Scan-Aware Neurology Assistant (`rag/`):** Backed by NIH NINDS, NCI, and RSNA. Strict clinical boundary: only the CNN analyzes scans; the assistant explains predictions as read-only context.
 - **Hybrid Retrieval & Guardrails (`rag/`):** Parent-child chunking, Qdrant dense search + BM25 fused via RRF, out-of-domain filtering, emergency alerts, and automatic Gemini-to-Groq failover.
 
 ## Key Results
 
-- **Brain Hemorrhage CNN (25,647 unseen test slices, zero patient leakage):** `95.22%` Binary Accuracy, `97.10%` Binary ROC-AUC, `96.86%` Mean ROC-AUC across all 6 labels.
+- **Head CT Hemorrhage CNN (25,647 unseen test slices, zero patient leakage):** `95.22%` Binary Accuracy, `97.10%` Binary ROC-AUC, `96.86%` Mean ROC-AUC across all 6 labels.
+- **Brain MRI Tumor CNN (1,445 unseen test scans, SHA-256 + dHash leak-free):** `94.95%` Test Accuracy, `98.95%` Macro ROC-AUC, `94.81%` Macro-F1 across all 4 classes.
 - **Bilingual Hybrid Medical RAG (`eval_rag.py`):** `1.000` Recall@5, `1.000` MRR (English and Arabic), `100%` out-of-domain rejection.
 
+### Head CT Hemorrhage Evaluation & Grad-CAM
+
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/04_test_confusion_and_roc.png" width="88%" alt="Test Confusion Matrix and ROC Curves" />
+  <img src="neurovision_ai/evaluation_plots/04_test_confusion_and_roc.png" width="88%" alt="CT Test Confusion Matrix and ROC Curves" />
 </p>
 
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/05_gradcam_explanations.png" width="88%" alt="Grad-CAM Visual Explanations on Unseen Head CT Scans" />
+  <img src="neurovision_ai/evaluation_plots/05_gradcam_explanations.png" width="88%" alt="CT Grad-CAM Visual Explanations" />
+</p>
+
+### Brain MRI Tumor Evaluation & Grad-CAM
+
+<p align="center">
+  <img src="neurovision_ai/evaluation_plots/mri_tumor/04_test_confusion_and_roc.png" width="88%" alt="MRI Test Confusion Matrix and ROC Curves" />
+</p>
+
+<p align="center">
+  <img src="neurovision_ai/evaluation_plots/mri_tumor/05_gradcam_explanations.png" width="88%" alt="MRI Grad-CAM Visual Explanations" />
 </p>
 
 ## Repository Layout
 
 ```text
-carevision-ai/
-├── assets/                               # UI preview screenshots
-├── notebooks/rsna_hemorrhage_densenet121.ipynb
+CareVision-AI/
+├── assets/                                    # UI preview screenshots
+├── notebooks/
+│   ├── rsna_hemorrhage_densenet121.ipynb      # Head CT Hemorrhage training & evaluation
+│   └── mri_brain_tumor_densenet121.ipynb      # Brain MRI Tumor training & evaluation
 └── neurovision_ai/
-    ├── app.py                            # Streamlit web application
-    ├── build_rag_index.py                # Local Qdrant + BM25 index builder
-    ├── eval_rag.py                       # Bilingual RAG evaluation suite
-    ├── rag/                              # Hybrid RAG, guardrails, voice, LLM failover
-    ├── vision/                           # PyTorch CNN inference & Grad-CAM
-    ├── knowledge_base/                   # KB build script & source provenance manifest
-    ├── demo_dicoms/                      # 10 unseen RSNA Test CT DICOMs
-    ├── evaluation_plots/                 # Curves, ROC, Confusion Matrix, Grad-CAM
-    └── models/                           # Trained .pt checkpoints + thresholds
+    ├── app.py                                 # Streamlit web application
+    ├── build_rag_index.py                     # Local Qdrant + BM25 index builder
+    ├── eval_rag.py                            # Bilingual RAG evaluation suite
+    ├── rag/                                   # Hybrid RAG, guardrails, voice, LLM failover
+    ├── vision/                                # PyTorch CNN inference & Grad-CAM
+    ├── knowledge_base/                        # KB build script & source provenance manifest
+    ├── demo_dicoms/                           # 10 unseen RSNA Test CT DICOMs
+    ├── demo_mris/                             # 8 unseen Test Brain MRI scans
+    ├── evaluation_plots/                      # CT & MRI curves, ROC, Confusion Matrix, Grad-CAM
+    └── models/                                # Trained .pt checkpoints + thresholds
 ```
 
 ## Quickstart
@@ -86,7 +103,7 @@ python build_rag_index.py
 streamlit run app.py
 ```
 
-Place trained `.pt` weights inside `neurovision_ai/models/` (`best_radimagenet_densenet121.pt`, and optionally `tumor_densenet121.pt` and `router_ct_mri.pt`).
+Place trained `.pt` weights inside `neurovision_ai/models/` (`best_radimagenet_densenet121.pt` for CT Hemorrhage, `best_radimagenet_densenet121_mri.pt` for MRI Tumor, and optionally `router_ct_mri.pt`).
 
 ## License & Disclaimer
 

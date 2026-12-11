@@ -1,0 +1,21 @@
+{
+  "preprocessing": "brain_roi_p1_p99",
+  "classes": [
+    "glioma",
+    "meningioma",
+    "notumor",
+    "pituitary"
+  ],
+  "train_size": 3890,
+  "val_size": 687,
+  "test_size": 1445,
+  "best_val_macro_f1": 0.9897,
+  "test_metrics": {
+    "loss": 0.3822,
+    "accuracy": 0.9495,
+    "balanced_accuracy": 0.9518,
+    "macro_f1": 0.9481,
+    "macro_auc": 0.9895
+  },
+  "checkpoint": "/kaggle/working/carevision_mri_densenet121/best_radimagenet_densenet121_mri.pt"
+}

@@ -1,0 +1,5 @@
+Class,Precision,Recall,F1,Support
+Glioma,0.9659,0.8924,0.9277,381
+Meningioma,0.9476,0.933,0.9403,388
+No Tumor,0.8896,0.9892,0.9368,277
+Pituitary,0.9826,0.9925,0.9875,399
