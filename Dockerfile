@@ -29,8 +29,12 @@ RUN chmod +x ./start.sh && chown -R user:user /app
 
 USER user
 
-# Pre-build official medical knowledge bases and local Qdrant + BM25 index
-RUN python knowledge_base/fetch_medical_kb.py && python build_rag_index.py
+# Pre-download checkpoints + verified KB from HF Hub (or fetch live) and build Qdrant + BM25 index
+ARG HF_MODEL_REPO=sarsoraa/carevision-ai-models
+ENV HF_MODEL_REPO=${HF_MODEL_REPO}
+RUN python download_models.py && \
+    (test -f knowledge_base/data/general_knowledge_base.md || python knowledge_base/fetch_medical_kb.py) && \
+    python build_rag_index.py
 
 EXPOSE 7860
 

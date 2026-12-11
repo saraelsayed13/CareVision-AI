@@ -21,26 +21,31 @@ except ImportError:
     pass
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
+KB_DATA_DIR = Path(__file__).resolve().parent / "knowledge_base" / "data"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
+KB_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 MODEL_FILES = [
-    "router_ct_mri.pt",
-    "best_radimagenet_densenet121.pt",
-    "best_radimagenet_densenet121_mri.pt",
-    "optimal_thresholds.json",
+    ("router_ct_mri.pt", MODELS_DIR / "router_ct_mri.pt"),
+    ("best_radimagenet_densenet121.pt", MODELS_DIR / "best_radimagenet_densenet121.pt"),
+    ("best_radimagenet_densenet121_mri.pt", MODELS_DIR / "best_radimagenet_densenet121_mri.pt"),
+    ("optimal_thresholds.json", MODELS_DIR / "optimal_thresholds.json"),
+    ("kb_data/general_knowledge_base.md", KB_DATA_DIR / "general_knowledge_base.md"),
+    ("kb_data/neuro_knowledge_base.md", KB_DATA_DIR / "neuro_knowledge_base.md"),
 ]
 
 
 def ensure_models() -> None:
-    missing = [name for name in MODEL_FILES if not (MODELS_DIR / name).exists()]
+    missing = [(remote, local) for remote, local in MODEL_FILES if not local.exists()]
     if not missing:
-        print(f"[download_models] All {len(MODEL_FILES)} model files present in {MODELS_DIR}")
+        print(f"[download_models] All {len(MODEL_FILES)} model & KB files present.")
         return
 
     repo_id = os.getenv("HF_MODEL_REPO", "").strip()
     if not repo_id:
+        names = [r for r, _ in missing]
         print(
-            f"[download_models] Missing {missing}, and HF_MODEL_REPO is not set. "
+            f"[download_models] Missing {names}, and HF_MODEL_REPO is not set. "
             "Set HF_MODEL_REPO=<user>/<repo> or place checkpoints in neurovision_ai/models/."
         )
         return
@@ -48,18 +53,19 @@ def ensure_models() -> None:
     token = os.getenv("HF_TOKEN", "").strip() or None
     from huggingface_hub import hf_hub_download
 
-    for filename in missing:
+    for remote_name, local_path in missing:
         try:
             cached_path = hf_hub_download(
                 repo_id=repo_id,
-                filename=filename,
+                filename=remote_name,
                 token=token,
             )
-            shutil.copy2(cached_path, MODELS_DIR / filename)
-            size_mb = (MODELS_DIR / filename).stat().st_size / (1024 * 1024)
-            print(f"[download_models] Downloaded {filename} ({size_mb:.1f} MB) from {repo_id}")
+            local_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(cached_path, local_path)
+            size_mb = local_path.stat().st_size / (1024 * 1024)
+            print(f"[download_models] Downloaded {remote_name} ({size_mb:.1f} MB) from {repo_id}")
         except Exception as exc:
-            print(f"[download_models] Warning: could not download {filename} from {repo_id}: {exc}")
+            print(f"[download_models] Warning: could not download {remote_name} from {repo_id}: {exc}")
 
 
 if __name__ == "__main__":

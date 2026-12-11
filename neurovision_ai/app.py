@@ -26,6 +26,14 @@ try:
 except Exception:  # pragma: no cover
     httpx = None
 
+# Sync Streamlit Cloud secrets (if configured) into environment before loading models/RAG
+try:
+    for _k, _v in st.secrets.items():
+        if isinstance(_v, (str, int, float, bool)) and _k not in os.environ:
+            os.environ[_k] = str(_v)
+except Exception:
+    pass
+
 API_BASE_URL = os.getenv("CAREVISION_API_URL", "").strip().rstrip("/")
 
 # --------------------------------------------------------------------------- #
@@ -508,16 +516,37 @@ def _install_failover(rag) -> None:
             pass
 
 
+def _ensure_cloud_assets() -> None:
+    """Auto-download checkpoints & verified medical KB from HF Hub when missing (e.g. Streamlit Cloud)."""
+    try:
+        from download_models import ensure_models
+
+        os.environ.setdefault("HF_MODEL_REPO", "sarsoraa/carevision-ai-models")
+        ensure_models()
+    except Exception:
+        pass
+
+
 @st.cache_resource(show_spinner="Preparing your workspace...")
 def _load_rag():
     # Cached ONCE: Qdrant local storage allows a single client lock across reruns.
-    rag = NeuroVisionRAG(cfg=RAGConfig(), enable_dense=True, enable_reranker=False)
+    _ensure_cloud_assets()
+    cfg = RAGConfig()
+    if not (cfg.store_dir / "parent_store.json").exists() or not (cfg.store_dir / "child_store.json").exists():
+        from rag.indexer import build_rag_index
+
+        build_rag_index(cfg, embed_to_qdrant=False)
+
+    lite = os.getenv("CAREVISION_LITE_RAG", "").strip().lower() in ("1", "true", "yes")
+    use_dense = (not lite) and cfg.qdrant_dir.exists()
+    rag = NeuroVisionRAG(cfg=cfg, enable_dense=use_dense, enable_reranker=False)
     _install_failover(rag)
     return rag
 
 
 @st.cache_resource(show_spinner="Preparing the scan studio...")
 def _load_analyzer():
+    _ensure_cloud_assets()
     return NeuroVisionAnalyzer()
 
 
