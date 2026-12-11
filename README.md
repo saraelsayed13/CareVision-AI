@@ -6,6 +6,9 @@
 
 Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical RAG assistant grounded in WHO, NHS, NIH, and RSNA.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge&logo=streamlit&logoColor=white)](https://carevision-neuro.streamlit.app)
+[![Model Weights](https://img.shields.io/badge/Hugging%20Face-Model%20Weights-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/sarsoraa/carevision-ai-models)
+
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
@@ -125,7 +128,7 @@ uvicorn backend.api:app --host 127.0.0.1 --port 8000 &
 CAREVISION_API_URL=http://127.0.0.1:8000 streamlit run app.py
 ```
 
-Place trained `.pt` weights inside `neurovision_ai/models/` (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`), or set `HF_MODEL_REPO=<user>/<repo>` to download them automatically.
+Trained `.pt` weights (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`) are hosted on [Hugging Face (`sarsoraa/carevision-ai-models`)](https://huggingface.co/sarsoraa/carevision-ai-models) and download automatically when `HF_MODEL_REPO=sarsoraa/carevision-ai-models` is set.
 
 ### Docker / Hugging Face Spaces
 
