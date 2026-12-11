@@ -14,7 +14,7 @@ Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical R
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 <br/><br/>
-<img src="docs/preview_home.png" width="88%" alt="CareVision AI Home Workspace" />
+<img src="assets/preview_home.png" width="88%" alt="CareVision AI Home Workspace" />
 
 </div>
 
@@ -57,7 +57,7 @@ flowchart LR
 
 ```text
 carevision-ai/
-├── docs/code_explanation_guide.md        # Concise CNN pipeline guide
+├── assets/                               # UI preview screenshots
 ├── notebooks/rsna_hemorrhage_densenet121.ipynb
 └── neurovision_ai/
     ├── app.py                            # Streamlit web application
@@ -65,7 +65,7 @@ carevision-ai/
     ├── eval_rag.py                       # Bilingual RAG evaluation suite
     ├── rag/                              # Hybrid RAG, guardrails, voice, LLM failover
     ├── vision/                           # PyTorch CNN inference & Grad-CAM
-    ├── knowledge_base/                   # Unified Neuro & General medical KBs
+    ├── knowledge_base/                   # KB build script & source provenance manifest
     ├── demo_dicoms/                      # 10 unseen RSNA Test CT DICOMs
     ├── evaluation_plots/                 # Curves, ROC, Confusion Matrix, Grad-CAM
     └── models/                           # Trained .pt checkpoints + thresholds
@@ -78,7 +78,11 @@ cd neurovision_ai
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env                      # Add GEMINI_API_KEY and/or GROQ_API_KEY
-python build_rag_index.py                 # Build local Qdrant + BM25 index
+
+# Build verified medical knowledge bases (WHO, NHS, NIH, RSNA, MedQuAD) & vector index
+python knowledge_base/fetch_medical_kb.py
+python build_rag_index.py
+
 streamlit run app.py
 ```
 

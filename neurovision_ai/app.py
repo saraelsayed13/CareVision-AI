@@ -926,14 +926,23 @@ def build_report(scan: dict) -> str:
     cnn = res.get("cnn_result") or {}
     probs = cnn.get("all_probabilities") or {}
     hem = bool(cnn.get("hemorrhage_detected"))
+    modality = str(cnn.get("modality") or res.get("modality", "Unknown"))
+    cond = str(cnn.get("condition", "Not available"))
+    tumor_pos = modality == "MRI" and "no tumor" not in cond.lower()
+    if hem:
+        status_str = "Urgent clinical review recommended"
+    elif tumor_pos:
+        status_str = "Specialist neurology/radiology review recommended"
+    else:
+        status_str = "No tumor flagged" if modality == "MRI" else "No hemorrhage flagged"
     lines = [
         "# CareVision AI: Scan Report", "",
         f"- Generated: {datetime.now():%Y-%m-%d %H:%M}",
         f"- Source: {scan.get('name', 'Uploaded scan')}",
-        f"- Modality: {cnn.get('modality') or res.get('modality', 'Unknown')}",
-        f"- Primary finding: {cnn.get('condition', 'Not available')}",
+        f"- Modality: {modality}",
+        f"- Primary finding: {cond}",
         f"- Confidence: {_pct(cnn.get('confidence', 0)):.1f}%",
-        f"- Status: {'Urgent clinical review recommended' if hem else 'No hemorrhage flagged'}",
+        f"- Status: {status_str}",
     ]
     if scan.get("demo"):
         lines.append("- Note: simulated demo case, not a real patient scan")
@@ -955,18 +964,27 @@ def render_results(scan: dict) -> None:
     finding = cnn.get("condition") or (_pretty(top) if top else "Not available")
     conf = _pct(cnn.get("confidence", 0))
     modality = cnn.get("modality") or res.get("modality") or "Unknown"
+    tumor_pos = modality == "MRI" and "no tumor" not in str(finding).lower()
+    flagged = hem or tumor_pos
     mconf = res.get("modality_confidence")
     msub = f"{_pct(mconf):.0f}% detection confidence" if mconf is not None else ""
 
     if scan.get("demo"):
         H(f'<div class="note">{svg("info", 18)}<span>Demo case: a simulated head CT and heatmap, shown for preview only.</span></div>')
 
+    if hem:
+        status_label = "Urgent review"
+    elif tumor_pos:
+        status_label = "Clinical review"
+    else:
+        status_label = "No tumor flagged" if modality == "MRI" else "No hemorrhage flagged"
+
     H('<div class="kpi-grid">'
       + kpi("Modality", str(modality), msub)
-      + kpi("Primary Finding", str(finding), "Highest-scoring class", "alert" if hem else "")
+      + kpi("Primary Finding", str(finding), "Highest-scoring class", "alert" if flagged else "")
       + kpi("Confidence", f"{conf:.1f}%", "Model certainty")
-      + kpi("Status", "Urgent review" if hem else "No hemorrhage flagged",
-            "Screening result, not a diagnosis", "alert" if hem else "ok")
+      + kpi("Status", status_label,
+            "Screening result, not a diagnosis", "alert" if flagged else "ok")
       + "</div>")
 
     if hem:
@@ -975,6 +993,11 @@ def render_results(scan: dict) -> None:
           '<div class="urgent-s">This automated screening does not replace a radiologist. If there is severe headache, weakness, '
           'confusion, or loss of consciousness, contact emergency services now.</div>'
           '<div class="urgent-s" dir="rtl" lang="ar">تم رصد اشتباه بنزيف. يُنصح بمراجعة طبية عاجلة.</div></div></div>')
+    elif tumor_pos:
+        H(f'<div class="urgent" role="alert"><div class="urgent-i">{svg("alert", 22)}</div><div>'
+          f'<div class="urgent-t">Possible {esc(str(finding))} detected. Specialist review is recommended.</div>'
+          '<div class="urgent-s">This automated MRI screening supports, but does not replace, evaluation by a qualified radiologist or neurologist.</div>'
+          '<div class="urgent-s" dir="rtl" lang="ar">تم رصد اشتباه بوجود ورم في أشعة الرنين. يُنصح بمراجعة طبيب أشعة أو مخ وأعصاب مختص.</div></div></div>')
 
     cols = st.columns(3, gap="medium")
     panels = [
@@ -991,7 +1014,7 @@ def render_results(scan: dict) -> None:
 
     if probs:
         H('<div class="sec-t" style="font-size:1.02rem;margin-top:.6rem">Class probabilities</div>')
-        H(prob_bars(probs, hem))
+        H(prob_bars(probs, flagged))
 
     a, b, c = st.columns([1.5, 1, 0.55], gap="small")
     a.button("Explain Scan in Neurology Chat", key="explain", type="primary", on_click=explain_scan, width="stretch")

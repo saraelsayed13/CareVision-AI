@@ -161,6 +161,54 @@ def dicom_bytes_to_3window_rgb(raw_bytes: bytes, target_size: int = 256) -> tupl
     return rgb_256, display_gray, ("MRI" if modality in ("MR", "MRI") else "CT")
 
 
+def preprocess_brain_mri_roi(pil_img: Image.Image, target_size: int = 256) -> tuple[np.ndarray, np.ndarray]:
+    """Deterministic Brain ROI Auto-Crop + 1st-99th Percentile Standardization + Square Pad."""
+    gray = np.asarray(pil_img.convert("L"), dtype=np.uint8)
+    h, w = gray.shape
+
+    border_vals = np.concatenate([gray[0, :], gray[-1, :], gray[:, 0], gray[:, -1]])
+    if h > 64 and w > 64 and float(np.percentile(border_vals, 90)) > 180.0:
+        bh, bw = max(2, int(h * 0.025)), max(2, int(w * 0.025))
+        gray = gray[bh : h - bh, bw : w - bw]
+        h, w = gray.shape
+
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    otsu_thr, _ = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    thr = max(12, min(int(otsu_thr * 0.65), 60))
+    mask = ((blurred > thr) & (gray < 253)).astype(np.uint8) * 255
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    roi = gray
+    if contours:
+        largest = max(contours, key=cv2.contourArea)
+        if cv2.contourArea(largest) >= 0.10 * (h * w):
+            x, y, bw, bh = cv2.boundingRect(largest)
+            pad_x, pad_y = int(bw * 0.04), int(bh * 0.04)
+            x1, y1 = max(0, x - pad_x), max(0, y - pad_y)
+            x2, y2 = min(w, x + bw + pad_x), min(h, y + bh + pad_y)
+            roi = gray[y1:y2, x1:x2]
+
+    fg = roi[roi > 8]
+    if fg.size > 100:
+        p1, p99 = np.percentile(fg, [1.0, 99.0])
+        if p99 - p1 > 10.0:
+            roi_f = np.clip((roi.astype(np.float32) - p1) / (p99 - p1), 0.0, 1.0)
+            roi = np.rint(roi_f * 255.0).astype(np.uint8)
+
+    rh, rw = roi.shape
+    if rh != rw:
+        side = max(rh, rw)
+        top, left = (side - rh) // 2, (side - rw) // 2
+        roi = cv2.copyMakeBorder(roi, top, side - rh - top, left, side - rw - left, cv2.BORDER_CONSTANT, value=0)
+    resized = cv2.resize(roi, (target_size, target_size), interpolation=cv2.INTER_AREA)
+    rgb = np.stack([resized, resized, resized], axis=-1)
+    display_gray = cv2.resize(resized, (224, 224), interpolation=cv2.INTER_AREA)
+    return rgb, display_gray
+
+
 def build_gradcam_visuals(display_gray_224: np.ndarray, cam: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Return (heatmap_rgb_224, overlay_rgb_224) for Streamlit display."""
     cam_u8 = np.uint8(255 * cv2.resize(cam, (224, 224)))
@@ -178,7 +226,7 @@ class NeuroVisionAnalyzer:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         self.hemorrhage_model, self.hemorrhage_thresholds, self.hemorrhage_meta = self._load_hemorrhage()
-        self.tumor_model, self.tumor_classes = self._load_tumor()
+        self.tumor_model, self.tumor_classes, self.tumor_preprocessing = self._load_tumor()
         self.router_model, self.router_classes = self._load_router()
 
     def status(self) -> dict[str, bool]:
@@ -215,20 +263,37 @@ class NeuroVisionAnalyzer:
 
     def _load_tumor(self):
         candidates = [
+            self.models_dir / "best_radimagenet_densenet121_mri.pt",
+            self.models_dir / "best_radimagenet_densenet121_mri.pth",
             self.models_dir / "tumor_densenet121.pt",
+            self.models_dir / "tumor_densenet121.pth",
             self.models_dir / "best_tumor_densenet121.pt",
         ]
         ckpt_path = next((p for p in candidates if p.exists()), None)
         if ckpt_path is None:
-            return None, DEFAULT_TUMOR_CLASSES
+            return None, DEFAULT_TUMOR_CLASSES, "raw"
 
         ckpt = torch.load(ckpt_path, map_location=self.device, weights_only=False)
-        classes = ckpt.get("class_names", DEFAULT_TUMOR_CLASSES) if isinstance(ckpt, dict) else DEFAULT_TUMOR_CLASSES
+        raw_classes = (
+            ckpt.get("class_names") or ckpt.get("classes") or DEFAULT_TUMOR_CLASSES
+            if isinstance(ckpt, dict)
+            else DEFAULT_TUMOR_CLASSES
+        )
+        pretty_map = {
+            "notumor": "No Tumor",
+            "no_tumor": "No Tumor",
+            "no tumor": "No Tumor",
+            "glioma": "Glioma",
+            "meningioma": "Meningioma",
+            "pituitary": "Pituitary",
+        }
+        classes = [pretty_map.get(str(c).strip().lower(), str(c).replace("_", " ").title()) for c in raw_classes]
+        preproc = ckpt.get("preprocessing", "raw") if isinstance(ckpt, dict) else "raw"
         model = DenseNet121Head(num_classes=len(classes), dropout=0.30).to(self.device)
         sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
         model.load_state_dict(sd, strict=True)
         model.eval()
-        return model, classes
+        return model, classes, preproc
 
     def _load_router(self):
         candidates = [
@@ -355,24 +420,32 @@ class NeuroVisionAnalyzer:
                 "modality_source": mod_src,
                 "display_image": display_gray,
                 "message": (
-                    "Place your teammate's trained checkpoint `tumor_densenet121.pt` "
+                    "Place your teammate's trained checkpoint `best_radimagenet_densenet121_mri.pt` "
                     "into `neurovision_ai/models/` to run live Brain Tumor MRI inference."
                 ),
             }
 
+        if self.tumor_preprocessing == "brain_roi_p1_p99":
+            roi_rgb, display_gray = preprocess_brain_mri_roi(pil_img, target_size=256)
+            x_mri = EVAL_TRANSFORM(Image.fromarray(roi_rgb)).unsqueeze(0).to(self.device)
+        else:
+            x_mri = x
+
         with torch.no_grad():
-            probs = torch.softmax(self.tumor_model(x), dim=1).float().cpu().numpy()[0]
+            p1 = torch.softmax(self.tumor_model(x_mri), dim=1)
+            p2 = torch.softmax(self.tumor_model(torch.flip(x_mri, dims=[3])), dim=1)
+            probs = (0.5 * (p1 + p2)).float().cpu().numpy()[0]
         top_idx = int(np.argmax(probs))
         pred_class = self.tumor_classes[top_idx]
 
         gcam = DenseNetGradCAM(self.tumor_model)
-        cam = gcam.generate(x, class_idx=top_idx)
+        cam = gcam.generate(x_mri, class_idx=top_idx)
         gcam.remove()
         heatmap, overlay = build_gradcam_visuals(display_gray, cam)
 
         cnn_json = {
             "modality": "MRI",
-            "model": "RadImageNet DenseNet121 (Brain Tumor)",
+            "model": "DenseNet121 (Brain Tumor MRI)",
             "condition": pred_class,
             "hemorrhage_detected": False,
             "confidence": round(float(probs[top_idx]), 4),

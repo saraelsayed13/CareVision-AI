@@ -15,15 +15,19 @@ __pycache__/
 # (Rebuild locally with: python build_rag_index.py)
 neurovision_ai/rag_store/
 
-# Large Model Checkpoints (>25MB; place trained .pt weights in neurovision_ai/models/)
+# Generated Medical Knowledge Base Data (rebuild via knowledge_base/fetch_medical_kb.py)
+# Keep sources_manifest.json tracked for full source provenance
+neurovision_ai/knowledge_base/data/
+neurovision_ai/knowledge_base/*.md
+neurovision_ai/knowledge_base/general/
+neurovision_ai/knowledge_base/neuro/
+neurovision_ai/knowledge_base/medquad/
+
+# Large Model Checkpoints (place trained .pt weights in neurovision_ai/models/)
 *.pt
 *.pth
 *.ckpt
 *.onnx
-neurovision_ai/models/archive_v3/
-
-# Raw Intermediate MedQuAD Downloads (already unified into knowledge_base/*.md)
-neurovision_ai/knowledge_base/medquad/
 
 # Archives & OS Junk
 *.zip

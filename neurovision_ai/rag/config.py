@@ -18,8 +18,8 @@ except ImportError:
 class RAGConfig:
     # --- Paths ---
     kb_dir: Path = BASE_DIR / "knowledge_base"
-    neuro_md: Path = BASE_DIR / "knowledge_base" / "neuro_knowledge_base.md"
-    general_md: Path = BASE_DIR / "knowledge_base" / "general_knowledge_base.md"
+    neuro_md: Path = BASE_DIR / "knowledge_base" / "data" / "neuro_knowledge_base.md"
+    general_md: Path = BASE_DIR / "knowledge_base" / "data" / "general_knowledge_base.md"
     manifest_path: Path = BASE_DIR / "knowledge_base" / "sources_manifest.json"
     store_dir: Path = BASE_DIR / "rag_store"
     qdrant_dir: Path = BASE_DIR / "rag_store" / "qdrant_db"
