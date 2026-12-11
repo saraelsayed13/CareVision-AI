@@ -6,8 +6,10 @@ Run:   streamlit run app.py        (requires Streamlit 1.68+)
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import html as htmllib
+import io
 import json
 import os
 import re
@@ -17,6 +19,14 @@ from pathlib import Path
 
 import numpy as np
 import streamlit as st
+from PIL import Image
+
+try:
+    import httpx
+except Exception:  # pragma: no cover
+    httpx = None
+
+API_BASE_URL = os.getenv("CAREVISION_API_URL", "").strip().rstrip("/")
 
 # --------------------------------------------------------------------------- #
 # Backend imports (kept exactly as the existing APIs; guarded so the UI still
@@ -529,8 +539,17 @@ def get_analyzer():
         return None
 
 
+def _decode_b64_img(b64_str: str | None) -> np.ndarray | None:
+    if not b64_str:
+        return None
+    try:
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(b64_str))))
+    except Exception:
+        return None
+
+
 def ask(kind: str, text: str, history: list, cnn) -> dict:
-    """Call the RAG engine; always returns a renderable dict, never raises."""
+    """Call FastAPI backend if CAREVISION_API_URL is set, otherwise call local RAG."""
     if is_greeting(text):
         msg = (
             "أهلاً بك في **CareVision AI**.\n\n"
@@ -542,6 +561,26 @@ def ask(kind: str, text: str, history: list, cnn) -> dict:
             "How are you feeling today, or what would you like to ask about?"
         )
         return {"content": msg, "citations": [], "emergency": False, "cnn": False}
+
+    if API_BASE_URL and httpx is not None:
+        try:
+            payload = {
+                "query": text,
+                "mode": "general" if kind == "general" else "neuro",
+                "history": history,
+                "cnn_result": cnn if kind != "general" else None,
+            }
+            r = httpx.post(f"{API_BASE_URL}/api/v1/chat", json=payload, timeout=90.0)
+            r.raise_for_status()
+            data = r.json()
+            return {
+                "content": (data.get("answer") or "").strip() or friendly_error(text),
+                "citations": data.get("citations") or [],
+                "emergency": bool(data.get("emergency_flag", False)),
+                "cnn": bool(data.get("cnn_context_attached", False)),
+            }
+        except Exception:
+            return {"content": friendly_error(text), "citations": [], "emergency": False, "cnn": False}
 
     rag = get_rag()
     resp = None
@@ -721,7 +760,19 @@ def render_chat_tools(kind: str, allow_voice: bool = False) -> None:
                     if h != st.session_state.get("last_voice_hash"):
                         st.session_state.last_voice_hash = h
                         with st.spinner("Transcribing voice..."):
-                            spoken = transcribe_audio(raw, audio_file.name or "voice.wav") if transcribe_audio else ""
+                            if API_BASE_URL and httpx is not None:
+                                try:
+                                    r = httpx.post(
+                                        f"{API_BASE_URL}/api/v1/voice/transcribe",
+                                        files={"file": (audio_file.name or "voice.wav", raw, "audio/wav")},
+                                        timeout=45.0,
+                                    )
+                                    r.raise_for_status()
+                                    spoken = (r.json().get("text") or "").strip()
+                                except Exception:
+                                    spoken = ""
+                            else:
+                                spoken = transcribe_audio(raw, audio_file.name or "voice.wav") if transcribe_audio else ""
                         st.session_state.voice_n += 1
                         if spoken:
                             st.session_state.voice_notice = None
@@ -883,6 +934,31 @@ def _img(a):
 
 
 def run_analysis(file_bytes: bytes, name: str, modality: str) -> dict:
+    if API_BASE_URL and httpx is not None:
+        try:
+            r = httpx.post(
+                f"{API_BASE_URL}/api/v1/scan/analyze",
+                files={"file": (name, file_bytes)},
+                data={"modality": modality, "include_images": "true"},
+                timeout=90.0,
+            )
+            r.raise_for_status()
+            data = r.json()
+            return {
+                "ready": bool(data.get("ready", False)),
+                "modality": data.get("modality", modality),
+                "modality_confidence": data.get("modality_confidence"),
+                "modality_source": data.get("modality_source", ""),
+                "display_image": _decode_b64_img(data.get("display_image_b64")),
+                "heatmap": _decode_b64_img(data.get("heatmap_b64")),
+                "overlay": _decode_b64_img(data.get("overlay_b64")),
+                "cnn_result": data.get("cnn_result"),
+                "thresholds": data.get("thresholds"),
+                "message": data.get("message"),
+            }
+        except Exception:
+            return {"ready": False, "message": "Could not reach the scan analysis service. Please try again shortly."}
+
     analyzer = get_analyzer()
     if analyzer is None:
         return {"ready": False, "message": "Scan analysis is temporarily unavailable. Please try again shortly."}
@@ -897,12 +973,17 @@ def kpi(label: str, value: str, sub: str = "", tone: str = "") -> str:
             f'<div class="kpi-v">{esc(value)}</div><div class="kpi-s">{esc(sub)}</div></div>')
 
 
-def prob_bars(probs: dict, hemorrhage: bool) -> str:
+def prob_bars(probs: dict, hemorrhage: bool, thresholds: dict | None = None) -> str:
     items = sorted(((k, _pct(v)) for k, v in probs.items()), key=lambda kv: -kv[1])
-    analyzer = get_analyzer()
-    thr_map = getattr(analyzer, "hemorrhage_thresholds", None) or (
-        DEFAULT_HEMORRHAGE_THRESHOLDS if isinstance(DEFAULT_HEMORRHAGE_THRESHOLDS, dict) else {}
-    )
+    if isinstance(thresholds, dict) and thresholds:
+        thr_map = thresholds
+    elif API_BASE_URL:
+        thr_map = DEFAULT_HEMORRHAGE_THRESHOLDS if isinstance(DEFAULT_HEMORRHAGE_THRESHOLDS, dict) else {}
+    else:
+        analyzer = get_analyzer()
+        thr_map = getattr(analyzer, "hemorrhage_thresholds", None) or (
+            DEFAULT_HEMORRHAGE_THRESHOLDS if isinstance(DEFAULT_HEMORRHAGE_THRESHOLDS, dict) else {}
+        )
     rows, has_tick = [], False
     for idx, (k, p) in enumerate(items):
         tick = ""
@@ -1014,7 +1095,7 @@ def render_results(scan: dict) -> None:
 
     if probs:
         H('<div class="sec-t" style="font-size:1.02rem;margin-top:.6rem">Class probabilities</div>')
-        H(prob_bars(probs, flagged))
+        H(prob_bars(probs, flagged, thresholds=res.get("thresholds")))
 
     a, b, c = st.columns([1.5, 1, 0.55], gap="small")
     a.button("Explain Scan in Neurology Chat", key="explain", type="primary", on_click=explain_scan, width="stretch")

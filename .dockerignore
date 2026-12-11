@@ -1,0 +1,12 @@
+.git
+.gitignore
+.venv
+**/__pycache__
+**/*.pyc
+**/.env
+notebooks/
+assets/
+neurovision_ai/.venv/
+neurovision_ai/rag_store/
+neurovision_ai/knowledge_base/data/
+neurovision_ai/evaluation/

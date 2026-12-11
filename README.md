@@ -8,7 +8,9 @@ Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical R
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
+![Docker](https://img.shields.io/badge/Deploy-Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![Qdrant](https://img.shields.io/badge/Vector%20DB-Qdrant%20Hybrid-DC244C?style=flat-square)
 ![Explainability](https://img.shields.io/badge/XAI-Grad--CAM-1E6F68?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
@@ -41,6 +43,7 @@ flowchart LR
 - **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
 - **Scan-Aware Neurology Assistant (`rag/`):** Backed by NIH NINDS, NCI, and RSNA. Strict clinical boundary: only the CNN analyzes scans; the assistant explains predictions as read-only context.
 - **Hybrid Retrieval & Guardrails (`rag/`):** Parent-child chunking, Qdrant dense search + BM25 fused via RRF, out-of-domain filtering, emergency alerts, and automatic Gemini-to-Groq failover.
+- **FastAPI Backend & Docker Deployment (`backend/`, `Dockerfile`):** Decoupled REST API (`/health`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, Swagger `/docs`) packaged with Streamlit for single-container deployment on Docker or Hugging Face Spaces.
 
 ## Key Results
 
@@ -79,6 +82,7 @@ flowchart LR
 
 ```text
 CareVision-AI/
+├── Dockerfile                                 # Single-container FastAPI + Streamlit deployment
 ├── assets/                                    # UI preview screenshots
 ├── notebooks/
 │   ├── ct_mri_router_densenet121.ipynb        # CT vs. MRI Modality Router training & evaluation
@@ -86,8 +90,11 @@ CareVision-AI/
 │   └── mri_brain_tumor_densenet121.ipynb      # Brain MRI Tumor training & evaluation
 └── neurovision_ai/
     ├── app.py                                 # Streamlit web application
+    ├── start.sh                               # Container entrypoint (FastAPI + Streamlit)
+    ├── download_models.py                     # Optional Hugging Face Hub checkpoint fetcher
     ├── build_rag_index.py                     # Local Qdrant + BM25 index builder
     ├── eval_rag.py                            # Bilingual RAG evaluation suite
+    ├── backend/                               # FastAPI REST API (api.py, Swagger /docs)
     ├── rag/                                   # Hybrid RAG, guardrails, voice, LLM failover
     ├── vision/                                # PyTorch CNN inference & Grad-CAM
     ├── knowledge_base/                        # KB build script & source provenance manifest
@@ -113,10 +120,19 @@ cp .env.example .env                      # Add GEMINI_API_KEY and/or GROQ_API_K
 python knowledge_base/fetch_medical_kb.py
 python build_rag_index.py
 
-streamlit run app.py
+# Run FastAPI backend + Streamlit UI (or run `streamlit run app.py` standalone)
+uvicorn backend.api:app --host 127.0.0.1 --port 8000 &
+CAREVISION_API_URL=http://127.0.0.1:8000 streamlit run app.py
 ```
 
-Place trained `.pt` weights inside `neurovision_ai/models/` (`router_ct_mri.pt` for CT/MRI Routing, `best_radimagenet_densenet121.pt` for CT Hemorrhage, and `best_radimagenet_densenet121_mri.pt` for MRI Tumor).
+Place trained `.pt` weights inside `neurovision_ai/models/` (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`), or set `HF_MODEL_REPO=<user>/<repo>` to download them automatically.
+
+### Docker / Hugging Face Spaces
+
+```bash
+docker build -t carevision-ai .
+docker run -p 7860:7860 --env-file neurovision_ai/.env carevision-ai
+```
 
 ## License & Disclaimer
 
