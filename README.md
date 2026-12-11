@@ -35,6 +35,7 @@ flowchart LR
 
 ## Core Modules
 
+- **CT vs. MRI Modality Router (`vision/`):** Unified anti-shortcut Brain ROI preprocessing (`brain_roi_p1_p99`) on CT Brain Window grayscale and Brain MRI with DenseNet121 + Flip TTA for automatic `.dcm`, `.png`, and `.jpg` routing.
 - **Head CT Hemorrhage Screening (`vision/`):** Calibrated DICOM Hounsfield Units (HU), 12-bit fix, 3-channel neuroradiology windowing (Brain, Subdural, Bone), patient-level zero-leakage split, DenseNet121 multi-label detection (Binary + 5 subtypes) with Flip TTA, and Pure-PyTorch Grad-CAM.
 - **Brain MRI Tumor Classification (`vision/`):** SHA-256 + perceptual dHash leak-free splits, automatic Brain ROI contour cropping, 1st-99th percentile intensity standardization, domain-generalization augmentations, DenseNet121 4-class screening (Glioma, Meningioma, Pituitary, No Tumor) with Flip TTA, and Grad-CAM.
 - **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
@@ -43,28 +44,35 @@ flowchart LR
 
 ## Key Results
 
+- **CT vs. MRI Modality Router (898 unseen test scans, patient + dHash leak-free):** `99.44%` Test Accuracy, `99.98%` ROC-AUC, `100%` CT Recall.
 - **Head CT Hemorrhage CNN (25,647 unseen test slices, zero patient leakage):** `95.22%` Binary Accuracy, `97.10%` Binary ROC-AUC, `96.86%` Mean ROC-AUC across all 6 labels.
 - **Brain MRI Tumor CNN (1,445 unseen test scans, SHA-256 + dHash leak-free):** `94.95%` Test Accuracy, `98.95%` Macro ROC-AUC, `94.81%` Macro-F1 across all 4 classes.
 - **Bilingual Hybrid Medical RAG (`eval_rag.py`):** `1.000` Recall@5, `1.000` MRR (English and Arabic), `100%` out-of-domain rejection.
 
+### CT vs. MRI Modality Router Evaluation
+
+<p align="center">
+  <img src="neurovision_ai/evaluation/ct_mri_router/02_router_test_confusion_and_roc.png" width="88%" alt="CT vs MRI Router Test Confusion Matrix and ROC Curve" />
+</p>
+
 ### Head CT Hemorrhage Evaluation & Grad-CAM
 
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/04_test_confusion_and_roc.png" width="88%" alt="CT Test Confusion Matrix and ROC Curves" />
+  <img src="neurovision_ai/evaluation/ct_hemorrhage/04_test_confusion_and_roc.png" width="88%" alt="CT Test Confusion Matrix and ROC Curves" />
 </p>
 
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/05_gradcam_explanations.png" width="88%" alt="CT Grad-CAM Visual Explanations" />
+  <img src="neurovision_ai/evaluation/ct_hemorrhage/05_gradcam_explanations.png" width="88%" alt="CT Grad-CAM Visual Explanations" />
 </p>
 
 ### Brain MRI Tumor Evaluation & Grad-CAM
 
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/mri_tumor/04_test_confusion_and_roc.png" width="88%" alt="MRI Test Confusion Matrix and ROC Curves" />
+  <img src="neurovision_ai/evaluation/mri_tumor/04_test_confusion_and_roc.png" width="88%" alt="MRI Test Confusion Matrix and ROC Curves" />
 </p>
 
 <p align="center">
-  <img src="neurovision_ai/evaluation_plots/mri_tumor/05_gradcam_explanations.png" width="88%" alt="MRI Grad-CAM Visual Explanations" />
+  <img src="neurovision_ai/evaluation/mri_tumor/05_gradcam_explanations.png" width="88%" alt="MRI Grad-CAM Visual Explanations" />
 </p>
 
 ## Repository Layout
@@ -73,6 +81,7 @@ flowchart LR
 CareVision-AI/
 ├── assets/                                    # UI preview screenshots
 ├── notebooks/
+│   ├── ct_mri_router_densenet121.ipynb        # CT vs. MRI Modality Router training & evaluation
 │   ├── rsna_hemorrhage_densenet121.ipynb      # Head CT Hemorrhage training & evaluation
 │   └── mri_brain_tumor_densenet121.ipynb      # Brain MRI Tumor training & evaluation
 └── neurovision_ai/
@@ -82,9 +91,13 @@ CareVision-AI/
     ├── rag/                                   # Hybrid RAG, guardrails, voice, LLM failover
     ├── vision/                                # PyTorch CNN inference & Grad-CAM
     ├── knowledge_base/                        # KB build script & source provenance manifest
-    ├── demo_dicoms/                           # 10 unseen RSNA Test CT DICOMs
-    ├── demo_mris/                             # 8 unseen Test Brain MRI scans
-    ├── evaluation_plots/                      # CT & MRI curves, ROC, Confusion Matrix, Grad-CAM
+    ├── sample_scans/
+    │   ├── ct_hemorrhage/                     # 10 unseen RSNA Test CT DICOMs
+    │   └── mri_tumor/                         # 8 unseen Test Brain MRI scans
+    ├── evaluation/
+    │   ├── ct_mri_router/                     # Router confusion matrix, ROC & metrics
+    │   ├── ct_hemorrhage/                     # CT curves, ROC, Confusion Matrix & Grad-CAM
+    │   └── mri_tumor/                         # MRI curves, ROC, Confusion Matrix & Grad-CAM
     └── models/                                # Trained .pt checkpoints + thresholds
 ```
 
@@ -103,7 +116,7 @@ python build_rag_index.py
 streamlit run app.py
 ```
 
-Place trained `.pt` weights inside `neurovision_ai/models/` (`best_radimagenet_densenet121.pt` for CT Hemorrhage, `best_radimagenet_densenet121_mri.pt` for MRI Tumor, and optionally `router_ct_mri.pt`).
+Place trained `.pt` weights inside `neurovision_ai/models/` (`router_ct_mri.pt` for CT/MRI Routing, `best_radimagenet_densenet121.pt` for CT Hemorrhage, and `best_radimagenet_densenet121_mri.pt` for MRI Tumor).
 
 ## License & Disclaimer
 

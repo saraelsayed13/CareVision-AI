@@ -1,0 +1,12 @@
+{
+  "test_samples": 898,
+  "test_accuracy": 0.994432,
+  "test_balanced_accuracy": 0.994444,
+  "test_macro_f1": 0.994432,
+  "test_roc_auc": 0.999762,
+  "class_names": [
+    "CT",
+    "MRI"
+  ],
+  "preprocessing": "brain_roi_p1_p99"
+}

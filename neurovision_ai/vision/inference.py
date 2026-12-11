@@ -227,7 +227,7 @@ class NeuroVisionAnalyzer:
 
         self.hemorrhage_model, self.hemorrhage_thresholds, self.hemorrhage_meta = self._load_hemorrhage()
         self.tumor_model, self.tumor_classes, self.tumor_preprocessing = self._load_tumor()
-        self.router_model, self.router_classes = self._load_router()
+        self.router_model, self.router_classes, self.router_preprocessing = self._load_router()
 
     def status(self) -> dict[str, bool]:
         return {
@@ -302,21 +302,28 @@ class NeuroVisionAnalyzer:
         ]
         ckpt_path = next((p for p in candidates if p.exists()), None)
         if ckpt_path is None:
-            return None, DEFAULT_ROUTER_CLASSES
+            return None, DEFAULT_ROUTER_CLASSES, "raw"
 
         ckpt = torch.load(ckpt_path, map_location=self.device, weights_only=False)
         classes = ckpt.get("class_names", DEFAULT_ROUTER_CLASSES) if isinstance(ckpt, dict) else DEFAULT_ROUTER_CLASSES
+        preproc = ckpt.get("preprocessing", "raw") if isinstance(ckpt, dict) else "raw"
         model = DenseNet121Head(num_classes=len(classes), dropout=0.20).to(self.device)
         sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
         model.load_state_dict(sd, strict=True)
         model.eval()
-        return model, classes
+        return model, classes, preproc
 
     def predict_modality(self, pil_img: Image.Image, dicom_hint: str | None = None) -> tuple[str, float, str]:
         if self.router_model is not None:
-            x = EVAL_TRANSFORM(pil_img).unsqueeze(0).to(self.device)
+            if self.router_preprocessing == "brain_roi_p1_p99":
+                roi_rgb, _ = preprocess_brain_mri_roi(pil_img, target_size=256)
+                x = EVAL_TRANSFORM(Image.fromarray(roi_rgb)).unsqueeze(0).to(self.device)
+            else:
+                x = EVAL_TRANSFORM(pil_img).unsqueeze(0).to(self.device)
             with torch.no_grad():
-                probs = torch.softmax(self.router_model(x), dim=1).cpu().numpy()[0]
+                p1 = torch.softmax(self.router_model(x), dim=1)
+                p2 = torch.softmax(self.router_model(torch.flip(x, dims=[3])), dim=1)
+                probs = (0.5 * (p1 + p2)).float().cpu().numpy()[0]
             idx = int(np.argmax(probs))
             return self.router_classes[idx], float(probs[idx]), "Modality Router CNN"
         if dicom_hint:
@@ -336,17 +343,19 @@ class NeuroVisionAnalyzer:
         if is_dcm:
             rgb_256, display_gray, dicom_hint = dicom_bytes_to_3window_rgb(file_bytes)
             pil_img = Image.fromarray(rgb_256)
+            router_pil = Image.fromarray(rgb_256[:, :, 0]).convert("RGB")
         else:
             from io import BytesIO
 
             pil_raw = Image.open(BytesIO(file_bytes)).convert("RGB")
             pil_img = pil_raw.resize((256, 256), Image.Resampling.LANCZOS)
+            router_pil = pil_raw
             display_gray = np.asarray(pil_raw.resize((224, 224), Image.Resampling.LANCZOS).convert("L"))
 
         if modality_override in ("CT", "MRI"):
             modality, mod_conf, mod_src = modality_override, 1.0, "Manual Selection"
         else:
-            modality, mod_conf, mod_src = self.predict_modality(pil_img, dicom_hint=dicom_hint)
+            modality, mod_conf, mod_src = self.predict_modality(router_pil, dicom_hint=dicom_hint)
 
         x = EVAL_TRANSFORM(pil_img).unsqueeze(0).to(self.device)
 
