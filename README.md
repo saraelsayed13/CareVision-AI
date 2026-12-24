@@ -6,7 +6,7 @@
 
 Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical RAG assistant grounded in WHO, NHS, NIH, and RSNA.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge&logo=streamlit&logoColor=white)](https://carevision-neuro.streamlit.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge)](https://carevision-ai-efc94.containers.snapdeploy.app)
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
@@ -45,7 +45,7 @@ flowchart LR
 - **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
 - **Scan-Aware Neurology Assistant (`rag/`):** Backed by NIH NINDS, NCI, and RSNA. Strict clinical boundary: only the CNN analyzes scans; the assistant explains predictions as read-only context.
 - **Hybrid Retrieval & Guardrails (`rag/`):** Parent-child chunking, Qdrant dense search + BM25 fused via RRF, out-of-domain filtering, emergency alerts, and automatic Gemini-to-Groq failover.
-- **FastAPI Backend & Docker Deployment (`backend/`, `Dockerfile`):** Decoupled REST API (`/health`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, Swagger `/docs`) packaged with Streamlit for single-container Docker deployment.
+- **Web Frontend, FastAPI Backend & Docker Deployment (`frontend/`, `backend/`, `Dockerfile`):** Custom bilingual Light/Dark clinical web interface connected to a decoupled FastAPI REST API (`/health`, `/api/v1/samples`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, Swagger `/docs`) supporting both PyTorch GPU and low-memory ONNX Runtime deployment.
 
 ## Key Results
 
@@ -84,7 +84,8 @@ flowchart LR
 
 ```text
 CareVision-AI/
-├── Dockerfile                                 # Single-container FastAPI + Streamlit deployment
+├── Dockerfile                                 # Lightweight ONNX FastAPI + Frontend deployment
+├── frontend/                                  # Custom bilingual Light/Dark clinical web UI
 ├── assets/                                    # UI preview screenshots
 ├── notebooks/
 │   ├── ct_mri_router_densenet121.ipynb        # CT vs. MRI Modality Router training & evaluation
@@ -132,7 +133,7 @@ Place trained `.pt` weights (`router_ct_mri.pt`, `best_radimagenet_densenet121.p
 
 ```bash
 docker build -t carevision-ai .
-docker run -p 7860:7860 --env-file neurovision_ai/.env carevision-ai
+docker run -p 8000:8000 --env-file neurovision_ai/.env carevision-ai
 ```
 
 ## License & Disclaimer
