@@ -8,6 +8,8 @@ Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical R
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge)](https://carevision-ai-efc94.containers.snapdeploy.app)
 
+**Live Demo:** https://carevision-ai-efc94.containers.snapdeploy.app
+
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
