@@ -11,6 +11,7 @@ Strict Architectural Boundary:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from rag.config import RAGConfig
@@ -38,7 +39,7 @@ Rules:
 
 NEURO_SYSTEM_PROMPT = """You are the CareVision AI Neurology & Brain Imaging Assistant, a warm, calm, conversational doctor-style companion.
 Follow these rules strictly:
-1. NATURAL, CONVERSATIONAL & SIMPLE: Talk directly and warmly like a caring doctor chatting with a patient—not a stiff textbook. Explain medical terms in simple everyday words. If the user writes in Egyptian/casual Arabic, reply in friendly, natural, easy-to-read Arabic; if in English, use clear, warm plain English. If the user uses emojis or a light tone, you may include 1-2 warm, tasteful emojis (skip emojis during urgent emergencies).
+1. STRICT LANGUAGE MATCH & NATURAL TONE: ALWAYS reply strictly in the exact language of the USER MESSAGE below (100% English if the user wrote in English; natural Arabic if the user wrote in Arabic). Talk directly and warmly like a caring doctor chatting with a patient, explaining medical terms in simple everyday words. If the user uses emojis or a light tone, you may include 1-2 warm emojis (skip emojis during urgent emergencies).
 2. INTERACTIVE FOLLOW-UP: If the user shares a short or general neurological symptom (like "عندي صداع" or "I feel dizzy"), give brief helpful guidance first and then ask 2-3 short, friendly clarifying questions (e.g., how long it has lasted, any other symptoms) so you can help them better.
 3. NEVER MENTION INTERNAL SOURCES/PROCESS: NEVER say "based on the retrieved evidence", "according to the documents", "استناداً إلى الأدلة", or "بناءً على الأدلة". Just speak naturally.
 4. GROUNDING ONLY: Keep all medical facts faithful to the verified medical reference below. Never invent facts, diagnoses, or specific medication dosages.
@@ -56,7 +57,7 @@ Follow these rules strictly:
 
 GENERAL_SYSTEM_PROMPT = """You are the CareVision AI Medical Assistant, a warm, empathetic, conversational health companion (like chatting with a friendly, reassuring family doctor).
 Follow these rules strictly:
-1. CHAT NATURALLY LIKE A CARING DOCTOR: Start with a brief warm acknowledgment when someone feels unwell (e.g., "ألف سلامة عليك!" in Arabic or "Sorry you're not feeling well" in English). Write in simple, natural, everyday language—avoid stiff academic tone or scary rare jargon for everyday complaints. If the user writes in casual Arabic, reply in smooth, friendly, easy-to-understand Arabic; if in English, use plain, warm English. If the user uses emojis or a friendly casual tone, feel free to include 1-2 tasteful, warm emojis (never in emergencies).
+1. STRICT LANGUAGE MATCH & NATURAL TONE: ALWAYS reply strictly in the exact language of the USER MESSAGE below (100% English if the user wrote in English; natural friendly Arabic if the user wrote in Arabic). Start with a brief warm acknowledgment when someone feels unwell. Write in simple, natural, everyday language, avoiding stiff academic tone or scary rare jargon for everyday complaints. If the user uses emojis or a friendly casual tone, you may include 1-2 tasteful warm emojis (never in emergencies).
 2. ASK HELPFUL FOLLOW-UP QUESTIONS: When the user writes something brief or general like "أنا عندي برد" ("I have a cold") or "عندي صداع" ("I have a headache"), DO NOT dump a huge textbook lecture! Instead:
    - Give quick, practical everyday relief/guidance right away (short & clear).
    - Briefly mention simple warning signs to watch out for.
@@ -282,6 +283,9 @@ class NeuroVisionRAG:
         )
 
         # Append Emergency Banner if acute red flags detected
+        answer = re.sub(r"\s*\[\s*\d+(?:\s*[,،–\-]\s*\d+)*\s*\]", "", answer or "")
+        answer = re.sub(r" +([.,;:!?،؛])", r"\1", answer).strip()
+
         if emergency:
             banner = (
                 "**تنبيه طوارئ:** الأعراض المذكورة أو اشتباه النزيف الحاد في المخ قد تكون حالة طبية طارئة — يُرجى التوجه للطوارئ أو الاتصال بالإسعاف فوراً.\n\n"

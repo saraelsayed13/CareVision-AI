@@ -238,9 +238,9 @@ function escapeHtml(str) {
 }
 
 function renderMarkdown(md) {
-  // Strip inline bracket reference numbers like [1], [1, 2], [2][3] for clean clinical prose
+  // Strip inline bracket reference numbers like [1], [1, 2], [1، 2] for clean clinical prose
   const cleaned = String(md || "")
-    .replace(/\s*\[\s*\d+(?:\s*[,–\-]\s*\d+)*\s*\]/g, "")
+    .replace(/\s*\[\s*\d+(?:\s*[,،–\-]\s*\d+)*\s*\]/g, "")
     .replace(/ +([.,;:!?،؛])/g, "$1");
   const safe = escapeHtml(cleaned);
   const lines = safe.split(/\r?\n/);
