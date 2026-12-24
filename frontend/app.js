@@ -336,6 +336,34 @@ function setView(view) {
 }
 
 // ---------------------------------------------------------------------------
+// Resilient API Fetch (handles cold-start 503 wake-up transparently)
+// ---------------------------------------------------------------------------
+async function apiFetchWithWakeup(url, makeInit, onWaking) {
+  const maxAttempts = 20; // ~120s total window for free-tier container cold start
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const r = await fetch(url, makeInit ? makeInit() : undefined);
+      const ct = (r.headers.get("content-type") || "").toLowerCase();
+      if (r.status === 503 || (r.status >= 502 && r.status <= 504) || (!r.ok && ct.includes("text/html"))) {
+        if (onWaking) onWaking(attempt);
+        await new Promise((res) => setTimeout(res, 6000));
+        continue;
+      }
+      return r;
+    } catch (err) {
+      // SnapDeploy's 503 wake page lacks CORS headers, surfacing as TypeError in browser
+      if (attempt < maxAttempts - 1) {
+        if (onWaking) onWaking(attempt);
+        await new Promise((res) => setTimeout(res, 6000));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error("Clinical server took too long to wake up. Please try again.");
+}
+
+// ---------------------------------------------------------------------------
 // Sample Scans Loader
 // ---------------------------------------------------------------------------
 async function fetchSamples() {
@@ -346,7 +374,7 @@ async function fetchSamples() {
       renderSampleControls();
     }
   } catch {
-    // offline or samples unavailable
+    // offline or backend still waking up (warmUpBackend will re-trigger fetchSamples)
   }
 }
 
@@ -390,8 +418,13 @@ function loadImageFromB64(b64) {
   });
 }
 
-function setCinemaLoading(loading) {
-  $("cinemaLoading").classList.toggle("hidden", !loading);
+function setCinemaLoading(loading, customText = null) {
+  const el = $("cinemaLoading");
+  el.classList.toggle("hidden", !loading);
+  const txt = el.querySelector("[data-i18n='analyzing']");
+  if (txt) {
+    txt.textContent = customText || t("analyzing");
+  }
 }
 
 async function analyzeFile(file) {
@@ -399,11 +432,21 @@ async function analyzeFile(file) {
   $("scanErrorBanner").classList.add("hidden");
   setCinemaLoading(true);
   try {
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("modality", state.modality);
-    fd.append("include_images", "true");
-    const r = await fetch(`${API_BASE}/api/v1/scan/analyze`, { method: "POST", body: fd });
+    const makeInit = () => {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("modality", state.modality);
+      fd.append("include_images", "true");
+      return { method: "POST", body: fd };
+    };
+    const r = await apiFetchWithWakeup(`${API_BASE}/api/v1/scan/analyze`, makeInit, () => {
+      setCinemaLoading(
+        true,
+        state.lang === "ar"
+          ? "جاري تشغيل محرك التحليل (أول زيارة تستغرق ~45 ثانية)..."
+          : "Waking clinical analysis engine (~45s on first visit)..."
+      );
+    });
     const data = await r.json();
     if (!r.ok || !data.ready) {
       throw new Error(data.detail || data.message || "Could not analyze this scan.");
@@ -421,12 +464,23 @@ async function runSampleScan(sampleId, displayName) {
   $("scanErrorBanner").classList.add("hidden");
   setCinemaLoading(true);
   try {
-    const fd = new FormData();
-    fd.append("modality", state.modality);
-    const r = await fetch(`${API_BASE}/api/v1/samples/${encodeURIComponent(sampleId)}/analyze`, {
-      method: "POST",
-      body: fd,
-    });
+    const makeInit = () => {
+      const fd = new FormData();
+      fd.append("modality", state.modality);
+      return { method: "POST", body: fd };
+    };
+    const r = await apiFetchWithWakeup(
+      `${API_BASE}/api/v1/samples/${encodeURIComponent(sampleId)}/analyze`,
+      makeInit,
+      () => {
+        setCinemaLoading(
+          true,
+          state.lang === "ar"
+            ? "جاري تشغيل محرك التحليل (أول زيارة تستغرق ~45 ثانية)..."
+            : "Waking clinical analysis engine (~45s on first visit)..."
+        );
+      }
+    );
     const data = await r.json();
     if (!r.ok || !data.ready) {
       throw new Error(data.detail || data.message || "Could not analyze sample scan.");
@@ -867,11 +921,22 @@ async function sendChat(mode, text) {
       history,
       cnn_result: mode === "neuro" && state.scan && state.linkScan ? state.scan.res.cnn_result : null,
     };
-    const r = await fetch(`${API_BASE}/api/v1/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const r = await apiFetchWithWakeup(
+      `${API_BASE}/api/v1/chat`,
+      () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+      () => {
+        pendingMsg.content =
+          state.lang === "ar"
+            ? "جاري تشغيل المساعد الطبي (أول زيارة تستغرق ~45 ثانية)..."
+            : "Waking medical assistant (~45s on first visit)...";
+        if (mode === "general") renderConsultChat();
+        else renderNeuroChat();
+      }
+    );
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || "Assistant unavailable.");
     Object.assign(pendingMsg, {
