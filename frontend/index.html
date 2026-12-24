@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareVision AI — Clinical Brain Vision & Medical Care</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Floating Top Navigation Bar -->
+    <div class="topbar-wrap">
+      <header class="topbar">
+        <button class="brand" id="brandHomeBtn" aria-label="CareVision AI Home">
+          <span class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4.5a3.5 3.5 0 0 0-6.8 1.2A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 1.8 6.2A3.5 3.5 0 0 0 12 19.5"/>
+              <path d="M12 4.5a3.5 3.5 0 0 1 6.8 1.2A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-1.8 6.2A3.5 3.5 0 0 1 12 19.5"/>
+              <path d="M12 4.5v15"/>
+            </svg>
+          </span>
+          <span>CareVision AI</span>
+        </button>
+
+        <nav class="nav-pills" aria-label="Primary Navigation">
+          <button class="nav-pill active" data-view="landing" data-i18n="nav_home">Home</button>
+          <button class="nav-pill" data-view="consult" data-i18n="nav_consult">Medical Consultation</button>
+          <button class="nav-pill" data-view="studio" data-i18n="nav_studio">Brain Scan Studio</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-pill" id="langToggle" title="Switch Language">
+            <span id="langLabel">عربي / EN</span>
+          </button>
+          <button class="icon-pill" id="themeToggle" title="Toggle Dark / Light Mode" aria-label="Toggle Theme">
+            <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+          <button class="btn-primary" id="topLaunchBtn" data-i18n="cta_launch">Open Studio</button>
+        </div>
+      </header>
+    </div>
+
+    <!-- ====================================================================
+         VIEW 1: FLAGSHIP LANDING PAGE (ZERO ML JARGON)
+         ==================================================================== -->
+    <main id="view-landing" class="landing">
+      <div class="eyebrow-pill">
+        <span class="pulse-dot"></span>
+        <span data-i18n="hero_eyebrow">Clinical Brain Screening &amp; Bilingual Medical Care</span>
+      </div>
+
+      <h1 class="hero-title" data-i18n="hero_title">Clinical Brain Vision, Explained with Clarity.</h1>
+      <p class="hero-sub" data-i18n="hero_sub">
+        Explainable head CT and brain MRI screening paired seamlessly with evidence-based medical guidance in English and Arabic.
+      </p>
+
+      <div class="hero-ctas">
+        <button class="btn-primary" id="heroStudioBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+          <span data-i18n="cta_studio">Open Brain Scan Studio</span>
+        </button>
+        <button class="btn-secondary" id="heroConsultBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/>
+            <path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>
+          </svg>
+          <span data-i18n="cta_consult">Start Medical Consultation</span>
+        </button>
+      </div>
+
+      <!-- Centerpiece Interactive Preview Frame -->
+      <div class="showcase-wrap">
+        <div class="float-pill fp-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+          <span data-i18n="pill_auto">Automatic CT &amp; MRI Recognition</span>
+        </div>
+        <div class="float-pill fp-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/></svg>
+          <span data-i18n="pill_visual">Visual Region Highlights</span>
+        </div>
+        <div class="float-pill fp-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>
+          <span data-i18n="pill_sources">Verified Medical Sources</span>
+        </div>
+
+        <div class="showcase-frame">
+          <div class="window-dots"><span></span><span></span><span></span></div>
+          <div class="showcase-grid">
+            <div class="showcase-pane">
+              <div class="pane-head">
+                <span data-i18n="preview_scan_title">Brain Scan Studio</span>
+                <span class="pane-tag" data-i18n="preview_scan_tag">Visual Attention</span>
+              </div>
+              <div class="mock-scan">
+                <svg viewBox="0 0 220 220" fill="none">
+                  <defs>
+                    <radialGradient id="brainTex" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#3c525c"/>
+                      <stop offset="68%" stop-color="#273942"/>
+                      <stop offset="100%" stop-color="#172329"/>
+                    </radialGradient>
+                    <radialGradient id="heatGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.95"/>
+                      <stop offset="42%" stop-color="#f59e0b" stop-opacity="0.72"/>
+                      <stop offset="75%" stop-color="#14b8a6" stop-opacity="0.32"/>
+                      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+                    </radialGradient>
+                  </defs>
+                  <!-- Outer skull ring -->
+                  <ellipse cx="110" cy="110" rx="74" ry="88" stroke="#e4efed" stroke-width="6.5" fill="#0d151a"/>
+                  <!-- Cortical brain parenchyma -->
+                  <ellipse cx="110" cy="110" rx="64" ry="78" fill="url(#brainTex)" stroke="#5b737d" stroke-width="1.2"/>
+                  <!-- Subtle cortical sulci folds -->
+                  <path d="M110 34v152" stroke="#131e24" stroke-width="2.5"/>
+                  <path d="M62 84c10-6 20-4 28 2M56 112c12-4 22-2 30 4M64 140c10-4 18-2 26 4" stroke="#1b2b33" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M158 84c-10-6-20-4-28 2M164 112c-12-4-22-2-30 4M156 140c-10-4-18-2-26 4" stroke="#1b2b33" stroke-width="2" stroke-linecap="round"/>
+                  <!-- Lateral ventricles -->
+                  <path d="M97 92c-7 5-9 17-5 29 3 9 10 9 13 1" stroke="#0b1217" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M123 92c7 5 9 17 5 29-3 9-10 9-13 1" stroke="#0b1217" stroke-width="6" stroke-linecap="round"/>
+                  <!-- Attention highlight glow -->
+                  <circle cx="144" cy="90" r="38" fill="url(#heatGlow)"/>
+                  <circle cx="144" cy="90" r="15" stroke="#fde047" stroke-opacity="0.78" stroke-dasharray="3 3" stroke-width="1.4"/>
+                  <!-- Precision reticle -->
+                  <path d="M144 68v10M144 102v10M122 90h10M156 90h10" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2"/>
+                </svg>
+              </div>
+              <div class="mock-scan-foot">
+                <span data-i18n="preview_region">Highlighted Region · Interactive View</span>
+                <span style="color:#5eead4;font-weight:700" data-i18n="preview_ready">Ready for Review</span>
+              </div>
+            </div>
+
+            <div class="flow-connector">
+              <div class="flow-line"></div>
+            </div>
+
+            <div class="showcase-pane">
+              <div class="pane-head">
+                <span data-i18n="preview_chat_title">Medical Assistant</span>
+                <span class="pane-tag" data-i18n="preview_chat_tag">Bilingual · EN / عربي</span>
+              </div>
+              <ul class="mock-note-list">
+                <li data-i18n="preview_b1">Clear plain-language summary of highlighted imaging regions.</li>
+                <li data-i18n="preview_b2">Guidance strictly grounded in WHO, NHS, NIH, and RSNA references.</li>
+                <li data-i18n="preview_b3">Voice &amp; text consultation with instant emergency safety alerts.</li>
+              </ul>
+              <div class="mock-ar-line">
+                شرح واضح ومبسّط لنتيجة الأشعة والأعراض بالعربي والإنجليزي مع روابط المصادر الطبية الرسمية.
+              </div>
+              <div class="mock-sources">
+                <span>WHO</span><span>NHS</span><span>NIH MedlinePlus</span><span>NIH NINDS</span><span>RSNA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="trust-bar">
+        <div class="trust-orgs">
+          <span>WHO</span><span>·</span><span>NHS</span><span>·</span><span>NIH MedlinePlus</span><span>·</span><span>NIH NINDS</span><span>·</span><span>RSNA</span>
+        </div>
+        <div class="trust-disclaimer" data-i18n="disclaimer">
+          Educational screening and clinical support tool only. Not a certified medical device and does not replace evaluation by a qualified physician.
+        </div>
+      </footer>
+    </main>
+
+    <!-- ====================================================================
+         VIEW 2: BRAIN SCAN STUDIO + NEUROLOGY ASSISTANT (CONCEPTS A & B)
+         ==================================================================== -->
+    <section id="view-studio" class="studio-page hidden">
+      <!-- Live 3-Step Clinical Workflow Strip -->
+      <div class="pipeline-bar">
+        <div class="pipeline-steps">
+          <span class="p-step" id="stepModality">1. <span data-i18n="step_1">Scan Detection</span></span>
+          <span class="p-sep">→</span>
+          <span class="p-step" id="stepScreening">2. <span data-i18n="step_2">Clinical Screening</span></span>
+          <span class="p-sep">→</span>
+          <span class="p-step" id="stepExplain">3. <span data-i18n="step_3">Visual Highlight &amp; Care Notes</span></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="icon-pill" id="uploadNewBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span data-i18n="btn_upload">Upload Scan</span>
+          </button>
+          <button class="icon-pill hidden" id="clearScanBtn" data-i18n="btn_clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- LEFT: Diagnostic Cinema & Results Bento -->
+        <div class="panel-card">
+          <div class="studio-toolbar">
+            <div class="studio-file-meta">
+              <div class="file-chip" id="activeFileChip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span id="activeFileName" data-i18n="no_file">No scan loaded</span>
+              </div>
+            </div>
+
+            <div class="toolbar-controls">
+              <select class="sample-select" id="sampleSelect" aria-label="Load Sample Scan">
+                <option value="" data-i18n="try_sample">Try Sample Scan...</option>
+              </select>
+              <div class="seg-group" id="modalityGroup" role="group" aria-label="Scan Type">
+                <button class="seg-btn active" data-mod="Auto" data-i18n="mod_auto">Auto</button>
+                <button class="seg-btn" data-mod="CT">CT</button>
+                <button class="seg-btn" data-mod="MRI">MRI</button>
+              </div>
+            </div>
+          </div>
+
+          <input type="file" id="scanFileInput" accept=".dcm,.png,.jpg,.jpeg" class="hidden" />
+
+          <!-- Matte-Black Radiology Cinema Viewport -->
+          <div class="cinema-box" id="cinemaBox">
+            <!-- Empty Dropzone -->
+            <div class="dropzone-empty" id="dropzone">
+              <div class="drop-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <h3 data-i18n="drop_title">Drop a brain scan here or click to browse</h3>
+              <p data-i18n="drop_sub">Supports Head CT DICOM (.dcm) and Brain MRI or CT images (.png, .jpg). Modality is detected automatically.</p>
+              <div class="quick-samples" id="quickSampleChips"></div>
+            </div>
+
+            <!-- Active Interactive Radiology Stage -->
+            <div class="cinema-stage hidden" id="cinemaStage">
+              <div class="cinema-hud-top">
+                <span id="hudLeft">AXIAL VIEW · CLINICAL SCREENING</span>
+                <span id="hudRight">L | R</span>
+              </div>
+
+              <!-- Split / Overlay / Original Single Canvas Container -->
+              <div class="wipe-container" id="wipeContainer">
+                <canvas id="baseCanvas" width="320" height="320"></canvas>
+                <canvas id="overlayCanvas" width="320" height="320"></canvas>
+                <div class="wipe-divider" id="wipeDivider">
+                  <div class="wipe-handle">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m8 18-6-6 6-6"/><path d="m16 6 6 6-6 6"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Side-by-Side Container -->
+              <div class="side-by-side-grid hidden" id="sbsContainer">
+                <div class="sbs-item">
+                  <span data-i18n="lbl_original">Original Scan</span>
+                  <canvas id="sbsOrigCanvas" width="280" height="280"></canvas>
+                </div>
+                <div class="sbs-item">
+                  <span data-i18n="lbl_highlight">Attention Map Overlay</span>
+                  <canvas id="sbsOverCanvas" width="280" height="280"></canvas>
+                </div>
+              </div>
+
+              <!-- Floating Glass Bottom Controls -->
+              <div class="cinema-controls">
+                <button class="c-mode-btn active" data-cmode="split" data-i18n="cm_split">Split Wipe</button>
+                <button class="c-mode-btn" data-cmode="overlay" data-i18n="cm_overlay">Overlay</button>
+                <button class="c-mode-btn" data-cmode="sbs" data-i18n="cm_sbs">Side by Side</button>
+                <button class="c-mode-btn" data-cmode="original" data-i18n="cm_original">Original</button>
+                <div class="c-slider-wrap">
+                  <span data-i18n="cm_opacity">Opacity</span>
+                  <input type="range" id="opacitySlider" min="0" max="100" value="65" />
+                  <span id="opacityVal">65%</span>
+                </div>
+                <button class="c-mode-btn" id="zoomBtn" title="Toggle Zoom">1x</button>
+              </div>
+            </div>
+
+            <!-- Loading State -->
+            <div class="cinema-loading hidden" id="cinemaLoading">
+              <div class="spinner"></div>
+              <span data-i18n="analyzing">Analyzing brain scan...</span>
+            </div>
+          </div>
+
+          <!-- Clinical Error Notice -->
+          <div class="urgent-banner hidden" id="scanErrorBanner"></div>
+
+          <!-- Clinical Urgent Review Alert -->
+          <div class="urgent-banner hidden" id="scanUrgentBanner"></div>
+
+          <!-- Diagnostic Bento Strip -->
+          <div class="hidden" id="diagSection">
+            <div class="diag-bento">
+              <div class="bento-card">
+                <div class="finding-flex">
+                  <div class="ring-wrap">
+                    <svg viewBox="0 0 80 80">
+                      <circle class="ring-track" cx="40" cy="40" r="33"/>
+                      <circle class="ring-fill" id="confRing" cx="40" cy="40" r="33" stroke-dasharray="207.35" stroke-dashoffset="207.35"/>
+                    </svg>
+                    <div class="ring-text">
+                      <span id="confPctText">0%</span>
+                      <small data-i18n="lbl_certainty">Confidence</small>
+                    </div>
+                  </div>
+                  <div class="finding-info">
+                    <h4 id="primaryFindingText">—</h4>
+                    <span class="status-pill ok" id="statusPill">—</span>
+                    <div class="finding-meta" id="modalityMetaText"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bento-card">
+                <div class="prob-list" id="probList"></div>
+              </div>
+            </div>
+
+            <div class="diag-actions">
+              <button class="btn-primary" id="explainScanBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span data-i18n="btn_explain">Explain Scan with Assistant</span>
+              </button>
+              <button class="btn-secondary" id="exportPdfBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                <span data-i18n="btn_pdf">Export Clinical PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Docked Neurology Assistant Panel -->
+        <aside class="panel-card chat-panel">
+          <div class="chat-head">
+            <div class="chat-head-title">
+              <span class="live-dot"></span>
+              <span data-i18n="neuro_title">Neurology Assistant</span>
+            </div>
+            <button class="icon-pill" id="neuroResetBtn" data-i18n="btn_new_chat">New Chat</button>
+          </div>
+
+          <div class="scan-link-bar off" id="scanLinkBar">
+            <span id="scanLinkLabel" data-i18n="scan_not_linked">Upload a scan to link clinical context</span>
+            <label class="switch-label hidden" id="scanLinkToggleWrap">
+              <input type="checkbox" id="scanLinkCheckbox" checked />
+              <span data-i18n="use_scan">Use scan</span>
+            </label>
+          </div>
+
+          <div class="chat-messages" id="neuroMessages"></div>
+
+          <form class="composer" id="neuroForm">
+            <input type="text" id="neuroInput" autocomplete="off" data-i18n-placeholder="neuro_ph" placeholder="Ask about this scan or neurology symptoms..." />
+            <button type="button" class="composer-btn mic-btn" id="neuroMicBtn" title="Voice Input">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            </button>
+            <button type="submit" class="composer-btn send-btn" title="Send">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: MEDICAL CONSULTATION WORKSPACE
+         ==================================================================== -->
+    <section id="view-consult" class="consult-page hidden">
+      <aside class="consult-sidebar">
+        <button class="btn-primary" id="newConsultBtn" style="width:100%;">
+          + <span data-i18n="btn_new_consult">New Consultation</span>
+        </button>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;" data-i18n="recent_consults">
+          Recent Consultations
+        </div>
+        <div class="history-list" id="consultHistoryList"></div>
+        <div style="font-size:0.73rem;color:var(--ink-3);line-height:1.45;border-top:1px solid var(--border);padding-top:10px;" data-i18n="sidebar_note">
+          Private to your browser. Educational health guidance grounded in WHO, NHS, and NIH.
+        </div>
+      </aside>
+
+      <div class="panel-card chat-panel consult-main">
+        <div class="chat-head">
+          <div class="chat-head-title">
+            <span class="live-dot"></span>
+            <span data-i18n="consult_title">Medical Consultation</span>
+          </div>
+          <span style="font-size:0.78rem;color:var(--ink-3);font-weight:600;" data-i18n="consult_sub">English &amp; Arabic · Verified Sources</span>
+        </div>
+
+        <div class="chat-messages" id="consultMessages"></div>
+
+        <form class="composer" id="consultForm">
+          <input type="text" id="consultInput" autocomplete="off" data-i18n-placeholder="consult_ph" placeholder="Ask about symptoms, lab tests, or medications..." />
+          <button type="button" class="composer-btn mic-btn" id="consultMicBtn" title="Voice Input">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          </button>
+          <button type="submit" class="composer-btn send-btn" title="Send">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

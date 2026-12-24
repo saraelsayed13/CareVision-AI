@@ -28,6 +28,7 @@ neurovision_ai/knowledge_base/medquad/
 *.pth
 *.ckpt
 *.onnx
+neurovision_ai/models/*.meta.json
 
 # Archives & OS Junk
 *.zip

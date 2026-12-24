@@ -205,6 +205,21 @@ def is_greeting(text: str) -> bool:
     return bool(GREETING_RE.match(text or ""))
 
 
+def greeting_reply(text: str) -> str:
+    """Single source of truth for bilingual CareVision AI greeting responses."""
+    if is_arabic(text or ""):
+        return (
+            "أهلاً بك في **CareVision AI**.\n\n"
+            "أنا هنا أساعدك في أي سؤال طبي أو استفسار عن الأعراض أو التحاليل أو أشعة المخ. "
+            "احكيلي حاسس بإيه أو حابب تسأل عن إيه النهارده؟"
+        )
+    return (
+        "Hello! Welcome to **CareVision AI**.\n\n"
+        "I'm here to help with your health questions, symptoms, lab results, or brain imaging. "
+        "How are you feeling today, or what would you like to ask about?"
+    )
+
+
 def is_playful_banter(text: str) -> bool:
     """Detect lighthearted joking/teasing (e.g., 'انا تعبانه في دماغي 😂') with zero emergency signs."""
     q = (text or "").strip()

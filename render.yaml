@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: carevision-ai-api
+    runtime: docker
+    branch: deploy
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: CAREVISION_VISION_BACKEND
+        value: onnx
+      - key: CAREVISION_LOW_MEM
+        value: "1"
+      - key: CAREVISION_LITE_RAG
+        value: "1"
+      - key: CAREVISION_CORS_ORIGINS
+        value: "*"
+      - key: HF_MODEL_REPO
+        value: sarsoraa/carevision-ai-models
+      - key: RAG_LLM_PROVIDER
+        value: auto
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

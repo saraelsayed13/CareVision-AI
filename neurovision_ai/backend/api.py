@@ -30,6 +30,7 @@ if str(BASE_DIR) not in sys.path:
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 
@@ -41,8 +42,7 @@ except ImportError:
     pass
 
 from rag.config import RAGConfig
-from rag.guardrails import is_arabic, is_greeting
-from rag.llm import ExtractiveFallbackLLM, GroqLLM
+from rag.guardrails import greeting_reply, is_greeting
 from rag.pipeline import NeuroVisionRAG
 from rag.voice import transcribe_audio
 from vision.inference import NeuroVisionAnalyzer
@@ -50,53 +50,65 @@ from vision.inference import NeuroVisionAnalyzer
 ALLOWED_SCAN_EXTS = {".dcm", ".png", ".jpg", ".jpeg"}
 MAX_SCAN_BYTES = 25 * 1024 * 1024  # 25 MB
 MAX_AUDIO_BYTES = 15 * 1024 * 1024  # 15 MB
+SAMPLE_SCANS_DIR = BASE_DIR / "sample_scans"
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+
+CURATED_SAMPLES = [
+    {
+        "id": "ct_epidural",
+        "label_en": "Head CT · Case A (Acute Bleed)",
+        "label_ar": "أشعة مقطعية · حالة أ (نزيف حاد)",
+        "modality": "CT",
+        "rel_path": "ct_hemorrhage/epidural_ID_000edbf38.dcm",
+    },
+    {
+        "id": "ct_subdural",
+        "label_en": "Head CT · Case B (Extra-Axial)",
+        "label_ar": "أشعة مقطعية · حالة ب (تجمع دموي)",
+        "modality": "CT",
+        "rel_path": "ct_hemorrhage/subdural_ID_0007b8af4.dcm",
+    },
+    {
+        "id": "ct_normal",
+        "label_en": "Head CT · Case C (Routine Normal)",
+        "label_ar": "أشعة مقطعية · حالة ج (طبيعية)",
+        "modality": "CT",
+        "rel_path": "ct_hemorrhage/normal_1_ID_0001dcc25.dcm",
+    },
+    {
+        "id": "mri_glioma",
+        "label_en": "Brain MRI · Case D (Focal Lesion)",
+        "label_ar": "رنين مغناطيسي · حالة د (آفة بؤرية)",
+        "modality": "MRI",
+        "rel_path": "mri_tumor/glioma_1.jpg",
+    },
+    {
+        "id": "mri_meningioma",
+        "label_en": "Brain MRI · Case E (Dural Mass)",
+        "label_ar": "رنين مغناطيسي · حالة هـ (كتلة سحائية)",
+        "modality": "MRI",
+        "rel_path": "mri_tumor/meningioma_1.jpg",
+    },
+    {
+        "id": "mri_pituitary",
+        "label_en": "Brain MRI · Case F (Sellar Region)",
+        "label_ar": "رنين مغناطيسي · حالة و (الغدة النخامية)",
+        "modality": "MRI",
+        "rel_path": "mri_tumor/pituitary_1.jpg",
+    },
+    {
+        "id": "mri_normal",
+        "label_en": "Brain MRI · Case G (Routine Normal)",
+        "label_ar": "رنين مغناطيسي · حالة ز (طبيعية)",
+        "modality": "MRI",
+        "rel_path": "mri_tumor/notumor_1.jpg",
+    },
+]
 
 
 # --------------------------------------------------------------------------- #
 # Thread-safe Lazy Singletons
 # --------------------------------------------------------------------------- #
-class _FailoverLLM:
-    """Silent primary -> backup LLM failover chain (Gemini -> Groq -> Extractive)."""
-
-    def __init__(self, providers: list[Any]) -> None:
-        self._providers = providers
-
-    def __getattr__(self, name: str) -> Any:
-        base = getattr(self._providers[0], name)
-        if not callable(base):
-            return base
-
-        def _call(*args: Any, **kwargs: Any) -> Any:
-            last_err: Exception | None = None
-            for prov in self._providers:
-                fn = getattr(prov, name, None)
-                if not callable(fn):
-                    continue
-                try:
-                    return fn(*args, **kwargs)
-                except Exception as exc:
-                    last_err = exc
-            raise last_err if last_err else RuntimeError("No LLM provider available.")
-
-        return _call
-
-
-def _install_failover(rag: NeuroVisionRAG) -> None:
-    primary = getattr(rag, "llm", None)
-    if primary is None:
-        return
-    chain = [primary]
-    for factory in (GroqLLM, ExtractiveFallbackLLM):
-        if isinstance(primary, factory):
-            continue
-        try:
-            chain.append(factory())
-        except Exception:
-            pass
-    if len(chain) > 1:
-        rag.llm = _FailoverLLM(chain)  # type: ignore[assignment]
-
-
 class _EngineRegistry:
     def __init__(self) -> None:
         self._vision_lock = threading.Lock()
@@ -115,9 +127,12 @@ class _EngineRegistry:
         if self._rag is None:
             with self._rag_lock:
                 if self._rag is None:
-                    rag = NeuroVisionRAG(cfg=RAGConfig(), enable_dense=True, enable_reranker=False)
-                    _install_failover(rag)
-                    self._rag = rag
+                    lite_rag = os.getenv("CAREVISION_LITE_RAG", "0").strip().lower() in ("1", "true", "yes")
+                    self._rag = NeuroVisionRAG(
+                        cfg=RAGConfig(),
+                        enable_dense=not lite_rag,
+                        enable_reranker=False,
+                    )
         return self._rag
 
     def rag_loaded(self) -> bool:
@@ -243,13 +258,59 @@ def _np_to_b64_png(arr: np.ndarray | None) -> str | None:
 # Endpoints
 # --------------------------------------------------------------------------- #
 @app.get("/", tags=["System"])
-def root() -> dict[str, str]:
+def root():
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
     return {
         "service": "CareVision AI API",
         "version": "1.0.0",
         "docs": "/docs",
         "health": "/health",
     }
+
+
+@app.get("/api/v1/samples", tags=["Vision"])
+def list_samples() -> list[dict[str, str]]:
+    items = []
+    for s in CURATED_SAMPLES:
+        if (SAMPLE_SCANS_DIR / s["rel_path"]).exists():
+            items.append({
+                "id": s["id"],
+                "label_en": s["label_en"],
+                "label_ar": s["label_ar"],
+                "modality": s["modality"],
+                "filename": Path(s["rel_path"]).name,
+            })
+    return items
+
+
+@app.post("/api/v1/samples/{sample_id}/analyze", response_model=ScanAnalyzeResponse, tags=["Vision"])
+def analyze_sample(
+    sample_id: str,
+    modality: Literal["Auto", "CT", "MRI"] = Form("Auto"),
+) -> ScanAnalyzeResponse:
+    item = next((s for s in CURATED_SAMPLES if s["id"] == sample_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Sample scan not found.")
+    fpath = SAMPLE_SCANS_DIR / item["rel_path"]
+    if not fpath.exists():
+        raise HTTPException(status_code=404, detail="Sample scan file missing.")
+
+    analyzer = engines.get_analyzer()
+    res = analyzer.analyze_upload(fpath.read_bytes(), fpath.name, modality_override=modality)
+    return ScanAnalyzeResponse(
+        ready=bool(res.get("ready", False)),
+        modality=str(res.get("modality", modality)),
+        modality_confidence=float(res.get("modality_confidence", 0.0)),
+        modality_source=str(res.get("modality_source", "")),
+        cnn_result=res.get("cnn_result"),
+        thresholds=analyzer.hemorrhage_thresholds if res.get("modality") == "CT" else None,
+        display_image_b64=_np_to_b64_png(res.get("display_image")),
+        heatmap_b64=_np_to_b64_png(res.get("heatmap")),
+        overlay_b64=_np_to_b64_png(res.get("overlay")),
+        message=res.get("message"),
+    )
 
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
@@ -310,17 +371,8 @@ def medical_chat(req: ChatRequest) -> ChatResponse:
 
     # Fast-path greetings without waking Qdrant or an LLM
     if is_greeting(query):
-        msg = (
-            "أهلاً بك في **CareVision AI**.\n\n"
-            "أنا هنا أساعدك في أي سؤال طبي أو استفسار عن الأعراض أو التحاليل أو أشعة المخ. "
-            "احكيلي حاسس بإيه أو حابب تسأل عن إيه النهارده؟"
-            if is_arabic(query)
-            else "Hello! Welcome to **CareVision AI**.\n\n"
-            "I'm here to help with your health questions, symptoms, lab results, or brain imaging. "
-            "How are you feeling today, or what would you like to ask about?"
-        )
         return ChatResponse(
-            answer=msg,
+            answer=greeting_reply(query),
             mode=req.mode,
             in_domain=True,
             emergency_flag=False,
@@ -372,3 +424,27 @@ async def voice_transcribe(
 
     text = transcribe_audio(audio_bytes, filename=file.filename or "voice.wav")
     return VoiceTranscribeResponse(text=text)
+
+
+@app.get("/styles.css", include_in_schema=False)
+def frontend_css():
+    path = FRONTEND_DIR / "styles.css"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="styles.css not found")
+    return FileResponse(path, media_type="text/css")
+
+
+@app.get("/config.js", include_in_schema=False)
+def frontend_config_js():
+    path = FRONTEND_DIR / "config.js"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="config.js not found")
+    return FileResponse(path, media_type="application/javascript")
+
+
+@app.get("/app.js", include_in_schema=False)
+def frontend_js():
+    path = FRONTEND_DIR / "app.js"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="app.js not found")
+    return FileResponse(path, media_type="application/javascript")

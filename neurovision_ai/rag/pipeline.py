@@ -18,6 +18,7 @@ from rag.guardrails import (
     build_standalone_search_query,
     check_in_domain,
     detect_emergency,
+    greeting_reply,
     is_arabic,
     is_greeting,
     is_playful_banter,
@@ -27,7 +28,7 @@ from rag.guardrails import (
 from rag.llm import BaseLLM, create_llm
 from rag.retriever import HybridMedicalRetriever
 
-PLAYFUL_SYSTEM_PROMPT = """You are NeuroVision AI—a warm, witty, friendly medical assistant who knows how to take a joke!
+PLAYFUL_SYSTEM_PROMPT = """You are CareVision AI, a warm, witty, friendly medical assistant who knows how to take a joke!
 The user just sent a lighthearted, playful, or joking message (for example: "أنا تعبانة في دماغي 😂" or "my brain is fried 😂").
 Rules:
 1. Match their playful vibe warmly and reply with light, charming humor and 1-2 natural emojis (e.g. 😂, 😅, ✨, 💙).
@@ -35,7 +36,7 @@ Rules:
 3. Keep it short (2-3 sentences max), reply in their exact dialect/language (warm Egyptian Arabic if they wrote in Egyptian Arabic; fun casual English if English).
 4. End with a gentle friendly line letting them know you're right here whenever they have a real health question."""
 
-NEURO_SYSTEM_PROMPT = """You are the NeuroVision AI Neurology & Brain Imaging Assistant—a warm, calm, conversational doctor-style companion.
+NEURO_SYSTEM_PROMPT = """You are the CareVision AI Neurology & Brain Imaging Assistant, a warm, calm, conversational doctor-style companion.
 Follow these rules strictly:
 1. NATURAL, CONVERSATIONAL & SIMPLE: Talk directly and warmly like a caring doctor chatting with a patient—not a stiff textbook. Explain medical terms in simple everyday words. If the user writes in Egyptian/casual Arabic, reply in friendly, natural, easy-to-read Arabic; if in English, use clear, warm plain English. If the user uses emojis or a light tone, you may include 1-2 warm, tasteful emojis (skip emojis during urgent emergencies).
 2. INTERACTIVE FOLLOW-UP: If the user shares a short or general neurological symptom (like "عندي صداع" or "I feel dizzy"), give brief helpful guidance first and then ask 2-3 short, friendly clarifying questions (e.g., how long it has lasted, any other symptoms) so you can help them better.
@@ -53,7 +54,7 @@ Follow these rules strictly:
 7. CLEAN FORMATTING: Keep replies concise and scannable—short paragraphs, small headings (### only, never # or ##), bullet points, and subtle inline numbers [1], [2].
 8. INSUFFICIENT INFO: If the reference doesn't cover the question reliably, kindly say you don't have enough reliable information on that exact point and suggest asking a specialist."""
 
-GENERAL_SYSTEM_PROMPT = """You are the NeuroVision AI Medical Assistant—a warm, empathetic, conversational health companion (like chatting with a friendly, reassuring family doctor).
+GENERAL_SYSTEM_PROMPT = """You are the CareVision AI Medical Assistant, a warm, empathetic, conversational health companion (like chatting with a friendly, reassuring family doctor).
 Follow these rules strictly:
 1. CHAT NATURALLY LIKE A CARING DOCTOR: Start with a brief warm acknowledgment when someone feels unwell (e.g., "ألف سلامة عليك!" in Arabic or "Sorry you're not feeling well" in English). Write in simple, natural, everyday language—avoid stiff academic tone or scary rare jargon for everyday complaints. If the user writes in casual Arabic, reply in smooth, friendly, easy-to-understand Arabic; if in English, use plain, warm English. If the user uses emojis or a friendly casual tone, feel free to include 1-2 tasteful, warm emojis (never in emergencies).
 2. ASK HELPFUL FOLLOW-UP QUESTIONS: When the user writes something brief or general like "أنا عندي برد" ("I have a cold") or "عندي صداع" ("I have a headache"), DO NOT dump a huge textbook lecture! Instead:
@@ -142,20 +143,8 @@ class NeuroVisionRAG:
 
         # 0. Warm Greeting / Thanks Handler
         if is_greeting(query):
-            if ar:
-                msg = (
-                    "أهلاً بك في **CareVision AI**.\n\n"
-                    "أنا هنا أساعدك في أي سؤال طبي أو استفسار عن الأعراض أو التحاليل أو أشعة المخ. "
-                    "احكيلي حاسس بإيه أو حابب تسأل عن إيه النهارده؟"
-                )
-            else:
-                msg = (
-                    "Hello, and welcome to **CareVision AI**.\n\n"
-                    "I'm here to help with your health questions, symptoms, lab results, or brain imaging. "
-                    "How are you feeling today, or what would you like to ask about?"
-                )
             return RAGResponse(
-                answer=msg,
+                answer=greeting_reply(query),
                 mode=mode,
                 in_domain=True,
                 emergency_flag=False,

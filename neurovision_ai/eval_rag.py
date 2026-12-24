@@ -17,7 +17,6 @@ Measures:
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from rag.config import RAGConfig
 from rag.guardrails import build_standalone_search_query, check_in_domain, select_allowed_kbs

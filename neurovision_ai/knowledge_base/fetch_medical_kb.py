@@ -26,8 +26,6 @@ KB_DIR = Path(__file__).resolve().parent
 BASE_DIR = KB_DIR.parent
 NEURO_DIR = KB_DIR / "neuro"
 GENERAL_DIR = KB_DIR / "general"
-NEURO_DIR.mkdir(parents=True, exist_ok=True)
-GENERAL_DIR.mkdir(parents=True, exist_ok=True)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) NeuroVisionAI-AcademicRAG/1.0",
@@ -384,6 +382,8 @@ def worker_api(item):
 
 
 def fetch_official_docs():
+    NEURO_DIR.mkdir(parents=True, exist_ok=True)
+    GENERAL_DIR.mkdir(parents=True, exist_ok=True)
     print(f"Fetching {len(WEB_SOURCES)} official pages + {len(MEDLINEPLUS_API_TOPICS)} NIH MedlinePlus API topics ...")
     manifest, failures = [], []
 

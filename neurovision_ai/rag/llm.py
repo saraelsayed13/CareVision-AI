@@ -81,20 +81,53 @@ class ExtractiveFallbackLLM(BaseLLM):
     is_generative = False
 
     def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 900, temperature: float = 0.0) -> str:
-        # Extract the retrieved evidence section cleanly
+        # Extract the retrieved evidence section cleanly without leaking prompt instructions
         for marker in ("VERIFIED MEDICAL REFERENCE:", "RETRIEVED VERIFIED MEDICAL EVIDENCE:"):
             if marker in user_prompt:
-                evidence = user_prompt.split(marker, 1)[1].split("USER QUESTION:", 1)[0].strip()
+                evidence = user_prompt.split(marker, 1)[1]
+                for stop in ("USER MESSAGE:", "USER QUESTION:"):
+                    if stop in evidence:
+                        evidence = evidence.split(stop, 1)[0]
+                evidence = evidence.strip()
                 return (
-                    "*(Offline Retrieval Mode — set `GEMINI_API_KEY` or `GROQ_API_KEY` for synthesized answers)*\n\n"
+                    "*(Offline Retrieval Mode: set `GEMINI_API_KEY` or `GROQ_API_KEY` for synthesized answers)*\n\n"
                     f"{evidence[:1800]}\n\n"
                     "**Note:** This information is for educational support only and is not a medical diagnosis."
                 )
         return "Set GEMINI_API_KEY or GROQ_API_KEY to enable synthesized responses."
 
 
+class FailoverLLM(BaseLLM):
+    """Silent primary -> backup LLM failover chain (e.g., Gemini -> Groq -> Extractive)."""
+
+    def __init__(self, providers: list[BaseLLM]):
+        if not providers:
+            raise ValueError("FailoverLLM requires at least one provider.")
+        self._providers = providers
+        self.provider_name = providers[0].provider_name
+        self.model_name = providers[0].model_name
+        self.is_generative = any(getattr(p, "is_generative", False) for p in providers)
+
+    def generate(self, system_prompt: str, user_prompt: str, max_tokens: int = 900, temperature: float = 0.2) -> str:
+        last_err: Exception | None = None
+        for prov in self._providers:
+            try:
+                out = prov.generate(
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+                self.provider_name = prov.provider_name
+                self.model_name = prov.model_name
+                return out
+            except Exception as exc:
+                last_err = exc
+        raise last_err if last_err else RuntimeError("No LLM provider available.")
+
+
 def create_llm(cfg: RAGConfig) -> BaseLLM:
-    """Instantiate configured LLM provider with automatic fallback (Gemini -> Groq -> Offline)."""
+    """Instantiate configured LLM provider with automatic runtime failover (Gemini -> Groq -> Offline)."""
     pref = cfg.llm_provider.lower()
 
     def _try_gemini():
@@ -113,12 +146,10 @@ def create_llm(cfg: RAGConfig) -> BaseLLM:
                 return None
         return None
 
-    if pref == "gemini":
-        return _try_gemini() or _try_groq() or ExtractiveFallbackLLM()
-    if pref == "groq":
-        return _try_groq() or _try_gemini() or ExtractiveFallbackLLM()
     if pref == "extractive":
         return ExtractiveFallbackLLM()
 
-    # Default 'auto': Gemini primary, Groq backup, Extractive offline fallback
-    return _try_gemini() or _try_groq() or ExtractiveFallbackLLM()
+    order = (_try_groq, _try_gemini) if pref == "groq" else (_try_gemini, _try_groq)
+    chain: list[BaseLLM] = [p for fn in order if (p := fn()) is not None]
+    chain.append(ExtractiveFallbackLLM())
+    return chain[0] if len(chain) == 1 else FailoverLLM(chain)

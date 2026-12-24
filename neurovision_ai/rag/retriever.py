@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 import math
 import re
+from array import array
 from collections import Counter, defaultdict
+import gc
 
 from rag.config import RAGConfig
 from rag.indexer import format_query_for_embedder
@@ -26,28 +28,41 @@ def tokenize_medical(text: str) -> list[str]:
 
 
 class FastMedicalBM25:
-    """Dependency-free BM25Okapi over child chunks with KB metadata filtering."""
+    """Memory-compact, dependency-free BM25Okapi over child chunks with KB filtering."""
 
     def __init__(self, children: list[dict], k1: float = 1.5, b: float = 0.75):
-        self.children = children
         self.k1 = k1
         self.b = b
         self.n_docs = len(children)
 
-        self.doc_len: list[int] = []
-        self.postings: dict[str, list[tuple[int, int]]] = defaultdict(list)
+        self.doc_len = array("H")
+        self.doc_kbs: list[str] = []
+        postings_doc: dict[str, array] = {}
+        postings_tf: dict[str, array] = {}
 
         for idx, ch in enumerate(children):
+            self.doc_kbs.append(ch["kb"])
             toks = tokenize_medical(ch["text"])
-            self.doc_len.append(len(toks))
+            self.doc_len.append(min(len(toks), 65535))
             tf = Counter(toks)
             for term, freq in tf.items():
-                self.postings[term].append((idx, freq))
+                d_arr = postings_doc.get(term)
+                if d_arr is None:
+                    d_arr = array("I")
+                    t_arr = array("H")
+                    postings_doc[term] = d_arr
+                    postings_tf[term] = t_arr
+                else:
+                    t_arr = postings_tf[term]
+                d_arr.append(idx)
+                t_arr.append(min(freq, 65535))
 
+        self.postings_doc = postings_doc
+        self.postings_tf = postings_tf
         self.avgdl = sum(self.doc_len) / max(self.n_docs, 1)
         self.idf = {
-            term: math.log((self.n_docs - len(plist) + 0.5) / (len(plist) + 0.5) + 1.0)
-            for term, plist in self.postings.items()
+            term: math.log((self.n_docs - len(d_arr) + 0.5) / (len(d_arr) + 0.5) + 1.0)
+            for term, d_arr in postings_doc.items()
         }
 
     def search(self, query: str, allowed_kbs: set[str], top_k: int = 25) -> list[tuple[int, float]]:
@@ -56,17 +71,23 @@ class FastMedicalBM25:
             return []
 
         scores: dict[int, float] = defaultdict(float)
+        doc_kbs = self.doc_kbs
+        doc_len = self.doc_len
+        k1 = self.k1
+        b = self.b
+        avgdl = max(self.avgdl, 1.0)
         for term in set(q_terms):
-            plist = self.postings.get(term)
-            if not plist:
+            d_arr = self.postings_doc.get(term)
+            if d_arr is None:
                 continue
+            t_arr = self.postings_tf[term]
             idf = self.idf[term]
-            for doc_idx, tf in plist:
-                if self.children[doc_idx]["kb"] not in allowed_kbs:
+            for doc_idx, tf in zip(d_arr, t_arr):
+                if doc_kbs[doc_idx] not in allowed_kbs:
                     continue
-                dl = self.doc_len[doc_idx]
-                denom = tf + self.k1 * (1.0 - self.b + self.b * dl / max(self.avgdl, 1.0))
-                scores[doc_idx] += idf * (tf * (self.k1 + 1.0) / denom)
+                dl = doc_len[doc_idx]
+                denom = tf + k1 * (1.0 - b + b * dl / avgdl)
+                scores[doc_idx] += idf * (tf * (k1 + 1.0) / denom)
 
         ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
         return ranked
@@ -84,10 +105,25 @@ class HybridMedicalRetriever:
     def __init__(self, cfg: RAGConfig, enable_dense: bool = True, enable_reranker: bool = True):
         self.cfg = cfg
         self.parents: dict[str, dict] = json.loads((cfg.store_dir / "parent_store.json").read_text(encoding="utf-8"))
-        self.children: list[dict] = json.loads((cfg.store_dir / "child_store.json").read_text(encoding="utf-8"))
-        self.child_id_to_idx = {c["child_id"]: i for i, c in enumerate(self.children)}
+        raw_children: list[dict] = json.loads((cfg.store_dir / "child_store.json").read_text(encoding="utf-8"))
 
-        self.bm25 = FastMedicalBM25(self.children)
+        self.bm25 = FastMedicalBM25(raw_children)
+        self.child_id_to_idx = {c["child_id"]: i for i, c in enumerate(raw_children)} if enable_dense else {}
+
+        if enable_reranker:
+            self.children = raw_children
+        else:
+            # Drop duplicated child text in low-memory / no-reranker mode (~60 MB RAM saved)
+            self.children = [
+                {
+                    "kb": c["kb"],
+                    "parent_id": c["parent_id"],
+                    "doc_type": c.get("doc_type", "official_medical_doc"),
+                }
+                for c in raw_children
+            ]
+            del raw_children
+            gc.collect()
 
         # Lazy-loaded dense & reranker models (gracefully disabled if packages/index not built yet)
         self._enable_dense = enable_dense
@@ -234,7 +270,7 @@ class HybridMedicalRetriever:
             topic_counts[topic_key] += 1
             results.append({
                 **parent,
-                "matched_child_text": ch["text"],
+                "matched_child_text": ch.get("text") or parent.get("text", "")[:320],
                 "score": round(float(final_score), 4),
                 "raw_score": round(float(raw_score), 4),
                 "reranker_used": reranker_used,

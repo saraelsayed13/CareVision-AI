@@ -1,0 +1,14 @@
+# CareVision AI - Lightweight ONNX Runtime Requirements for 512 MB RAM Hosts (Render Free)
+onnxruntime>=1.19.0
+google-genai>=1.0.0
+groq>=0.13.0
+python-dotenv>=1.0.1
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.12
+httpx>=0.27.0
+huggingface-hub>=0.24.0
+pydicom>=2.4.4
+opencv-python-headless>=4.9.0
+pillow>=10.3.0
+numpy>=1.26.0

@@ -43,19 +43,18 @@ API_BASE_URL = os.getenv("CAREVISION_API_URL", "").strip().rstrip("/")
 try:
     from rag.pipeline import NeuroVisionRAG
     from rag.config import RAGConfig
-    from rag.guardrails import is_greeting
-    from rag.llm import GeminiLLM, GroqLLM, ExtractiveFallbackLLM, create_llm  # noqa: F401
+    from rag.guardrails import greeting_reply, is_greeting
     from rag.voice import transcribe_audio
 except Exception:  # pragma: no cover
-    NeuroVisionRAG = RAGConfig = GroqLLM = ExtractiveFallbackLLM = None
+    NeuroVisionRAG = RAGConfig = None
     is_greeting = lambda _t: False
+    greeting_reply = lambda _t: "Hello! Welcome to **CareVision AI**."
     transcribe_audio = None
 
 try:
-    from vision.inference import (  # noqa: F401
+    from vision.inference import (
         NeuroVisionAnalyzer,
         DEFAULT_HEMORRHAGE_THRESHOLDS,
-        build_gradcam_visuals,
     )
 except Exception:  # pragma: no cover
     NeuroVisionAnalyzer = None
@@ -339,10 +338,22 @@ def _pretty(label) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Persistence (rag_store/chat_history.json)
+# Persistence (local single-user disk storage; session-only on shared cloud)
 # --------------------------------------------------------------------------- #
+def _persist_history_enabled() -> bool:
+    if os.getenv("CAREVISION_DISABLE_DISK_HISTORY", "").strip().lower() in ("1", "true", "yes"):
+        return False
+    if os.getenv("CAREVISION_LITE_RAG", "").strip().lower() in ("1", "true", "yes"):
+        return False
+    if str(Path(__file__).resolve()).startswith("/mount/src"):
+        return False
+    return True
+
+
 def load_store() -> dict:
     data = {"general": [], "neuro": []}
+    if not _persist_history_enabled():
+        return data
     try:
         if HISTORY_PATH.exists():
             raw = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
@@ -355,6 +366,8 @@ def load_store() -> dict:
 
 
 def save_store() -> None:
+    if not _persist_history_enabled():
+        return
     try:
         HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
         tmp = HISTORY_PATH.with_suffix(".tmp")
@@ -465,57 +478,8 @@ def explain_scan() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Backends (cached once; silent provider failover)
+# Backends (cached once; automatic provider failover built into rag.llm)
 # --------------------------------------------------------------------------- #
-class FailoverLLM:
-    """Transparent proxy: tries each provider in order, never surfaces provider errors."""
-
-    def __init__(self, providers):
-        object.__setattr__(self, "_providers", list(providers))
-
-    def __call__(self, *a, **k):
-        return self.__getattr__("__call__")(*a, **k)
-
-    def __getattr__(self, name):
-        providers = object.__getattribute__(self, "_providers")
-        base = getattr(providers[0], name)
-        if not callable(base):
-            return base
-
-        def call(*a, **k):
-            err = None
-            for p in providers:
-                fn = getattr(p, name, None)
-                if not callable(fn):
-                    continue
-                try:
-                    return fn(*a, **k)
-                except Exception as e:  # silent failover
-                    err = e
-            raise err if err else RuntimeError("provider unavailable")
-
-        return call
-
-
-def _install_failover(rag) -> None:
-    primary = getattr(rag, "llm", None)
-    if primary is None:
-        return
-    chain = [primary]
-    for factory in (GroqLLM, ExtractiveFallbackLLM):
-        if factory is None or isinstance(primary, factory):
-            continue
-        try:
-            chain.append(factory())
-        except Exception:
-            pass
-    if len(chain) > 1:
-        try:
-            rag.llm = FailoverLLM(chain)
-        except Exception:
-            pass
-
-
 def _ensure_cloud_assets() -> None:
     """Auto-download checkpoints & verified medical KB from HF Hub when missing (e.g. Streamlit Cloud)."""
     try:
@@ -539,9 +503,7 @@ def _load_rag():
 
     lite = os.getenv("CAREVISION_LITE_RAG", "").strip().lower() in ("1", "true", "yes")
     use_dense = (not lite) and cfg.qdrant_dir.exists()
-    rag = NeuroVisionRAG(cfg=cfg, enable_dense=use_dense, enable_reranker=False)
-    _install_failover(rag)
-    return rag
+    return NeuroVisionRAG(cfg=cfg, enable_dense=use_dense, enable_reranker=False)
 
 
 @st.cache_resource(show_spinner="Preparing the scan studio...")
@@ -580,16 +542,7 @@ def _decode_b64_img(b64_str: str | None) -> np.ndarray | None:
 def ask(kind: str, text: str, history: list, cnn) -> dict:
     """Call FastAPI backend if CAREVISION_API_URL is set, otherwise call local RAG."""
     if is_greeting(text):
-        msg = (
-            "أهلاً بك في **CareVision AI**.\n\n"
-            "أنا هنا أساعدك في أي سؤال طبي أو استفسار عن الأعراض أو التحاليل أو أشعة المخ. "
-            "احكيلي حاسس بإيه أو حابب تسأل عن إيه النهارده؟"
-            if is_ar(text)
-            else "Hello! Welcome to **CareVision AI**.\n\n"
-            "I'm here to help with your health questions, symptoms, lab results, or brain imaging. "
-            "How are you feeling today, or what would you like to ask about?"
-        )
-        return {"content": msg, "citations": [], "emergency": False, "cnn": False}
+        return {"content": greeting_reply(text), "citations": [], "emergency": False, "cnn": False}
 
     if API_BASE_URL and httpx is not None:
         try:
@@ -871,85 +824,24 @@ def render_consult() -> None:
 # --------------------------------------------------------------------------- #
 # Brain scan studio
 # --------------------------------------------------------------------------- #
-def _box_blur(a: np.ndarray, k: int) -> np.ndarray:
-    k = max(1, int(k)) | 1
-    if k == 1:
-        return a
-    pad = k // 2
-    p = np.pad(a, ((pad, pad), (pad, pad)), mode="edge")
-    c = np.cumsum(p, axis=0, dtype=np.float64)
-    c = np.vstack([np.zeros((1, c.shape[1])), c])
-    a1 = (c[k:] - c[:-k]) / k
-    c = np.cumsum(a1, axis=1)
-    c = np.hstack([np.zeros((c.shape[0], 1)), c])
-    return ((c[:, k:] - c[:, :-k]) / k).astype(np.float32)
+SAMPLE_SCANS_DIR = Path(__file__).resolve().parent / "sample_scans"
 
 
-def make_demo_case() -> dict:
-    """Simulated head CT slice with an intraparenchymal bleed + Grad-CAM-style heatmap."""
-    n = 320
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    cx, cy = n / 2, n / 2 + 4
-    r = np.sqrt(((xx - cx) / 112) ** 2 + ((yy - cy) / 138) ** 2)
-    rng = np.random.default_rng(11)
-
-    img = np.zeros((n, n), np.float32)
-    img[r < 1.0] = 0.30
-    img[r < 0.93] = 0.92
-    brain = r < 0.84
-    img[brain] = 0.40
-    img[brain] += (_box_blur(rng.normal(0, 1, (n, n)).astype(np.float32), 5) * 0.22)[brain]
-
-    def blob(x0, y0, rx, ry, jitter=None):
-        d = ((xx - x0) / rx) ** 2 + ((yy - y0) / ry) ** 2
-        if jitter is not None:
-            d = d + jitter
-        return np.exp(-(d ** 2))
-
-    img -= 0.20 * blob(cx - 17, cy - 12, 9, 27) * brain
-    img -= 0.20 * blob(cx + 17, cy - 12, 9, 27) * brain
-    img -= 0.12 * blob(cx, cy + 6, 3, 14) * brain
-    img += 0.025 * np.exp(-(((xx - cx) / 1.6) ** 2)) * (r < 0.8)
-
-    hx, hy = cx + 48, cy - 8
-    wob = _box_blur(rng.normal(0, 1, (n, n)).astype(np.float32), 9) * 0.9
-    img -= 0.08 * blob(hx, hy, 40, 32) * brain
-    img += 0.36 * blob(hx, hy, 24, 17, jitter=wob * 0.25) * brain
-
-    img = np.clip(_box_blur(img, 3), 0, 1)
-
-    heat = np.exp(-(((xx - hx) / 34) ** 2 + ((yy - hy) / 28) ** 2))
-    heat += 0.28 * np.exp(-(((xx - hx + 30) / 26) ** 2 + ((yy - hy - 26) / 22) ** 2))
-    heat = _box_blur(heat * (r < 0.9), 7)
-    heat = np.clip(heat / max(heat.max(), 1e-6), 0, 1)
-
-    rr = np.clip(1.5 - np.abs(4 * heat - 3), 0, 1)
-    gg = np.clip(1.5 - np.abs(4 * heat - 2), 0, 1)
-    bb = np.clip(1.5 - np.abs(4 * heat - 1), 0, 1)
-    color = np.stack([rr, gg, bb], -1)
-    base = np.stack([img] * 3, -1)
-    alpha = (heat[..., None] ** 0.8) * 0.55
-    overlay = (1 - alpha) * base + alpha * color
-
-    return {
-        "ready": True,
-        "modality": "CT",
-        "modality_confidence": 0.97,
-        "display_image": (img * 255).astype(np.uint8),
-        "heatmap": (color * 255).astype(np.uint8),
-        "overlay": (np.clip(overlay, 0, 1) * 255).astype(np.uint8),
-        "cnn_result": {
-            "modality": "CT",
-            "condition": "Intraparenchymal hemorrhage",
-            "hemorrhage_detected": True,
-            "confidence": 0.94,
-            "all_probabilities": {
-                "Intraparenchymal": 0.94, "Subdural": 0.08, "Subarachnoid": 0.04,
-                "Intraventricular": 0.03, "Epidural": 0.01, "No hemorrhage": 0.06,
-            },
-        },
-        "message": "Demo case",
-    }
+def load_sample_demo_case() -> tuple[dict, str]:
+    """Run live model + Grad-CAM on a real unseen test scan from sample_scans/."""
+    preferred = [
+        SAMPLE_SCANS_DIR / "ct_hemorrhage" / "epidural_ID_000edbf38.dcm",
+        SAMPLE_SCANS_DIR / "mri_tumor" / "glioma_1.jpg",
+    ]
+    sample_path = next((p for p in preferred if p.exists()), None)
+    if sample_path is None and SAMPLE_SCANS_DIR.exists():
+        sample_path = next(
+            (p for p in sorted(SAMPLE_SCANS_DIR.rglob("*")) if p.suffix.lower() in {".dcm", ".png", ".jpg", ".jpeg"}),
+            None,
+        )
+    if sample_path is None:
+        return {"ready": False, "message": "No sample scan found in sample_scans/."}, "Sample scan"
+    return run_analysis(sample_path.read_bytes(), sample_path.name, "Auto"), sample_path.name
 
 
 def _img(a):
@@ -1055,7 +947,7 @@ def build_report(scan: dict) -> str:
         f"- Status: {status_str}",
     ]
     if scan.get("demo"):
-        lines.append("- Note: simulated demo case, not a real patient scan")
+        lines.append("- Note: sample unseen test scan from sample_scans/, shown for demonstration")
     lines += ["", "## Class probabilities", "", "| Class | Probability |", "|---|---|"]
     for k, v in sorted(probs.items(), key=lambda kv: -_pct(kv[1])):
         lines.append(f"| {_pretty(k)} | {_pct(v):.1f}% |")
@@ -1080,7 +972,7 @@ def render_results(scan: dict) -> None:
     msub = f"{_pct(mconf):.0f}% detection confidence" if mconf is not None else ""
 
     if scan.get("demo"):
-        H(f'<div class="note">{svg("info", 18)}<span>Demo case: a simulated head CT and heatmap, shown for preview only.</span></div>')
+        H(f'<div class="note">{svg("info", 18)}<span>Sample case: real unseen test scan analyzed live with the trained CNN and Grad-CAM.</span></div>')
 
     if hem:
         status_label = "Urgent review"
@@ -1159,8 +1051,14 @@ def render_studio() -> None:
                 st.session_state.scan = None
                 st.session_state.scan_error = res.get("message") or "This scan could not be analyzed."
         if demo:
-            st.session_state.scan = {"res": make_demo_case(), "name": "Demo head CT", "demo": True}
-            st.session_state.scan_error = None
+            with st.spinner("Running live analysis on sample scan..."):
+                res, sample_name = load_sample_demo_case()
+            if res.get("ready"):
+                st.session_state.scan = {"res": res, "name": sample_name, "demo": True}
+                st.session_state.scan_error = None
+            else:
+                st.session_state.scan = None
+                st.session_state.scan_error = res.get("message") or "Sample scan could not be analyzed."
 
         if st.session_state.scan_error:
             H(f'<div class="urgent" style="background:var(--sage);border-color:var(--line);color:var(--ink2)">'
