@@ -238,7 +238,11 @@ function escapeHtml(str) {
 }
 
 function renderMarkdown(md) {
-  const safe = escapeHtml(md || "");
+  // Strip inline bracket reference numbers like [1], [1, 2], [2][3] for clean clinical prose
+  const cleaned = String(md || "")
+    .replace(/\s*\[\s*\d+(?:\s*[,–\-]\s*\d+)*\s*\]/g, "")
+    .replace(/ +([.,;:!?،؛])/g, "$1");
+  const safe = escapeHtml(cleaned);
   const lines = safe.split(/\r?\n/);
   let html = "";
   let inList = null;
@@ -806,7 +810,12 @@ function renderMessageList(container, messages, mode, starters) {
     if (m.role === "assistant" && Array.isArray(m.citations) && m.citations.length) {
       const crow = document.createElement("div");
       crow.className = "citation-row";
+      const seenSources = new Set();
       m.citations.forEach((c) => {
+        const label = String(c.source || c.title || "Verified Source").trim();
+        const key = label.toLowerCase();
+        if (!label || seenSources.has(key)) return;
+        seenSources.add(key);
         const tag = c.url && c.url.startsWith("http") ? document.createElement("a") : document.createElement("span");
         tag.className = "cite-pill";
         if (tag.tagName === "A") {
@@ -814,10 +823,12 @@ function renderMessageList(container, messages, mode, starters) {
           tag.target = "_blank";
           tag.rel = "noopener noreferrer";
         }
-        tag.textContent = `[${c.id || "•"}] ${c.source || c.title || "Source"}`;
+        tag.textContent = label;
         crow.appendChild(tag);
       });
-      wrap.appendChild(crow);
+      if (crow.childNodes.length) {
+        wrap.appendChild(crow);
+      }
     }
 
     container.appendChild(wrap);
