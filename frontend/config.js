@@ -1,4 +1,4 @@
-// CareVision AI Frontend API Configuration
+// CareVision AI Frontend API Configuration (Production: Vercel -> SnapDeploy ONNX API)
 // Automatically uses same-origin locally or on SnapDeploy, and points Vercel
 // directly to the live SnapDeploy ONNX FastAPI backend.
 (function () {
