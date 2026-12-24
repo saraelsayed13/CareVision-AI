@@ -1119,22 +1119,19 @@ function initEvents() {
   );
 }
 
-// Silent background warm-up for serverless/free-tier backends (wakes API while user views landing page)
-async function warmUpBackend() {
+// Silent background warm-up for free-tier container backends (wakes API while user views landing page)
+async function warmUpBackend(attempt = 0) {
   try {
     const res = await fetch(`${API_BASE}/health`);
-    if (res.ok && !state.samples.length) {
-      fetchSamples();
+    if (res.ok) {
+      if (!state.samples.length) fetchSamples();
+      return;
     }
   } catch {
-    // Retry once quietly if backend was cold-starting
-    setTimeout(() => {
-      fetch(`${API_BASE}/health`)
-        .then((r) => {
-          if (r.ok && !state.samples.length) fetchSamples();
-        })
-        .catch(() => {});
-    }, 6000);
+    // Container may still be waking from cold start
+  }
+  if (attempt < 12) {
+    setTimeout(() => warmUpBackend(attempt + 1), 8000);
   }
 }
 
