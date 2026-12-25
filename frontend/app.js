@@ -152,14 +152,14 @@ const CONSULT_STARTERS = {
   en: [
     "I have a fever and a sore throat. When should I see a doctor?",
     "What do high cholesterol results mean, and how can I improve them?",
-    "What does a Complete Blood Count (CBC) test measure?",
-    "Can I take antibiotics for a viral common cold?",
+    "Book a neurology doctor in Cairo after 6 pm on Friday",
+    "Start a symptom check for a severe headache for 3 days",
   ],
   ar: [
     "أنا عندي برد وتكسير في جسمي، أعمل إيه؟",
     "تحليل السكر التراكمي HbA1c بيقيس إيه؟",
-    "إيه هي أعراض الأنيميا ونقص الحديد؟",
-    "إيه أحسن نظام أكل لمريض السكر؟",
+    "احجزلي دكتور مخ وأعصاب في القاهرة بعد الساعة 6 يوم الجمعة",
+    "اعملي تقييم أعراض لصداع شديد بقاله 3 أيام",
   ],
 };
 
@@ -192,6 +192,7 @@ const state = {
   zoom: 1,
   linkScan: true,
   neuroMessages: [],
+  neuroDialogueState: null,
   consultChats: [],
   activeConsultId: null,
   busyChat: { neuro: false, general: false },
@@ -899,12 +900,13 @@ async function sendChat(mode, text) {
   state.busyChat[mode] = true;
 
   let msgList;
+  let activeConsult = null;
   if (mode === "general") {
-    const chat = getActiveConsultChat(true);
-    if (!chat.messages.length) {
-      chat.title = q.length > 36 ? q.slice(0, 36) + "…" : q;
+    activeConsult = getActiveConsultChat(true);
+    if (!activeConsult.messages.length) {
+      activeConsult.title = q.length > 36 ? q.slice(0, 36) + "…" : q;
     }
-    msgList = chat.messages;
+    msgList = activeConsult.messages;
   } else {
     msgList = state.neuroMessages;
   }
@@ -931,6 +933,7 @@ async function sendChat(mode, text) {
       mode,
       history,
       cnn_result: mode === "neuro" && state.scan && state.linkScan ? state.scan.res.cnn_result : null,
+      dialogue_state: mode === "general" ? (activeConsult?.dialogueState || null) : (state.neuroDialogueState || null),
     };
     const r = await apiFetchWithWakeup(
       `${API_BASE}/api/v1/chat`,
@@ -950,6 +953,11 @@ async function sendChat(mode, text) {
     );
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || "Assistant unavailable.");
+    if (mode === "general" && activeConsult) {
+      activeConsult.dialogueState = data.dialogue_state || null;
+    } else if (mode === "neuro") {
+      state.neuroDialogueState = data.dialogue_state || null;
+    }
     Object.assign(pendingMsg, {
       pending: false,
       content: data.answer || "I could not generate a response right now.",
@@ -1165,6 +1173,7 @@ function initEvents() {
   });
   $("neuroResetBtn").addEventListener("click", () => {
     state.neuroMessages = [];
+    state.neuroDialogueState = null;
     renderNeuroChat();
   });
   $("neuroForm").addEventListener("submit", (e) => {

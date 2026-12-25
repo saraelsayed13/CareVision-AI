@@ -42,6 +42,7 @@ except ImportError:
     pass
 
 from rag.config import RAGConfig
+from rag.dialogue_manager import MedicalGUSAgent, is_explicit_gus_trigger
 from rag.guardrails import greeting_reply, is_greeting
 from rag.pipeline import NeuroVisionRAG
 from rag.voice import transcribe_audio
@@ -204,6 +205,10 @@ class ChatRequest(BaseModel):
         default=None,
         description="Optional read-only CNN screening JSON attached in neuro mode.",
     )
+    dialogue_state: dict[str, Any] | None = Field(
+        default=None,
+        description="Optional multi-frame GUS dialogue state for task-based booking/triage.",
+    )
 
 
 class CitationItem(BaseModel):
@@ -221,6 +226,8 @@ class ChatResponse(BaseModel):
     cnn_context_attached: bool
     citations: list[CitationItem] = Field(default_factory=list)
     llm_provider: str = ""
+    active_frame: str | None = None
+    dialogue_state: dict[str, Any] | None = None
 
 
 class ScanAnalyzeResponse(BaseModel):
@@ -379,7 +386,27 @@ def medical_chat(req: ChatRequest) -> ChatResponse:
             cnn_context_attached=False,
             citations=[],
             llm_provider="fast_greeting",
+            active_frame=(req.dialogue_state or {}).get("active_frame") if isinstance(req.dialogue_state, dict) else None,
+            dialogue_state=req.dialogue_state,
         )
+
+    # Task-based GUS multi-frame dialogue agent (Doctor Booking & Clinical Symptom Triage)
+    has_active_frame = isinstance(req.dialogue_state, dict) and bool(req.dialogue_state.get("active_frame"))
+    if has_active_frame or is_explicit_gus_trigger(query):
+        gus = MedicalGUSAgent(req.dialogue_state)
+        gus_out = gus.step(query)
+        if gus_out.get("handled"):
+            return ChatResponse(
+                answer=gus_out["answer"],
+                mode=req.mode,
+                in_domain=True,
+                emergency_flag=bool(gus_out.get("emergency_flag", False)),
+                cnn_context_attached=False,
+                citations=[],
+                llm_provider="gus_frame_agent",
+                active_frame=gus_out.get("active_frame"),
+                dialogue_state=gus_out.get("dialogue_state"),
+            )
 
     rag = engines.get_rag()
     hist = [{"role": m.role, "content": m.content} for m in req.history[-12:]]
@@ -409,6 +436,8 @@ def medical_chat(req: ChatRequest) -> ChatResponse:
         cnn_context_attached=bool(resp.cnn_context_attached),
         citations=citations,
         llm_provider=resp.llm_provider or "",
+        active_frame=(req.dialogue_state or {}).get("active_frame") if isinstance(req.dialogue_state, dict) else None,
+        dialogue_state=req.dialogue_state,
     )
 
 

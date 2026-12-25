@@ -54,6 +54,7 @@ flowchart LR
 - **Hybrid Retrieval Pipeline:** Combines Qdrant dense semantic search and memory-compact BM25Okapi keyword search via Reciprocal Rank Fusion (RRF), with optional multilingual cross-encoder reranking (`hybrid_rerank`) and a zero-vector lite mode (`BM25` only) for constrained cloud containers.
 - **Clinical Safety & Guardrails:** Strict separation of roles (only the CNN analyzes images; the Neurology Assistant treats screening JSON as read-only context), automatic out-of-domain filtering, emergency red-flag detection, strict language matching (English / Arabic), and automatic Gemini-to-Groq-to-Extractive LLM failover.
 - **Bilingual Voice Input:** Browser audio recording transcribed via Groq Whisper Large-v3-Turbo with Gemini Audio fallback.
+- **Task-Based Multi-Frame Dialogue Agent (`dialogue_manager.py`):** Classic GUS frame-based slot-filling agent supporting Doctor Appointment Booking (with `after`/`before`/`at` time operators and clinic schedule querying) and Clinical Symptom Triage with persistent multi-frame state switching in English and Arabic.
 
 ### 3. Web Interface & FastAPI Backend (`frontend/`, `neurovision_ai/backend/`)
 
