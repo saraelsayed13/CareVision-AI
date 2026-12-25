@@ -1602,6 +1602,80 @@ html[data-theme="dark"] .send-btn {
 }
 
 /* ============================================================================
+   Left-Edge Docked "Book a Doctor" Side Tab (Landing Page)
+   ============================================================================ */
+.book-dock-tab {
+  position: fixed;
+  left: 0;
+  top: 22.5vh;
+  z-index: 45;
+  height: 42px;
+  padding: 0 15px 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+  background: var(--teal);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--teal-glow), 0 2px 6px rgba(13, 29, 31, 0.12);
+  transition: padding-left 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.book-dock-tab:hover {
+  background: var(--teal-hover);
+  padding-left: 24px;
+  box-shadow: 0 14px 32px var(--teal-glow), 0 4px 10px rgba(13, 29, 31, 0.16);
+}
+
+.book-dock-tab:active {
+  transform: scale(0.98);
+}
+
+html[data-theme="dark"] .book-dock-tab {
+  color: #06221f;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.book-dock-icon {
+  flex-shrink: 0;
+}
+
+.book-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.28);
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .book-dock-dot {
+  background: #064e3b;
+  box-shadow: 0 0 0 3px rgba(6, 78, 59, 0.28);
+}
+
+@media (max-width: 1180px) {
+  .book-dock-tab {
+    top: auto;
+    bottom: 20px;
+    left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 0 16px;
+  }
+  .book-dock-tab:hover {
+    padding-left: 16px;
+    transform: translateY(-2px);
+  }
+}
+
+/* ============================================================================
    Dedicated Doctor Booking & Triage Modal (Decoupled from Medical Chat)
    ============================================================================ */
 .booking-trigger-pill {

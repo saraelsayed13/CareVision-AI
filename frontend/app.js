@@ -52,13 +52,14 @@ const I18N = {
     lbl_certainty: "Confidence",
     btn_explain: "Explain Scan with Assistant",
     btn_pdf: "Export Clinical PDF",
-    btn_book_doctor: "Book Doctor",
+    btn_book_doctor: "Book a Doctor",
+    btn_book_doctor_dock: "Book a Doctor",
     booking_title: "Doctor Appointment & Triage",
-    booking_sub: "Guided scheduling and symptom intake in English or Arabic",
+    booking_sub: "Guided scheduling across medical specialties & symptom intake (EN / AR)",
     booking_reset: "Reset",
-    booking_ph: "e.g., Neurology doctor in Cairo after 6 pm on Friday...",
-    booking_empty_h: "Schedule a specialist or check symptoms",
-    booking_empty_p: "Write all details in one sentence or step by step. You can switch between booking and symptom check anytime.",
+    booking_ph: "e.g., General medicine, cardiology, or neurology doctor in Cairo...",
+    booking_empty_h: "Schedule a doctor or check symptoms",
+    booking_empty_p: "Choose any specialty (General Medicine, Cardiology, Neurology, Radiology, ENT) in one sentence or step by step.",
     neuro_title: "Neurology Assistant",
     btn_new_chat: "New Chat",
     scan_not_linked: "Upload a scan to link clinical context",
@@ -152,13 +153,14 @@ const I18N = {
     emergency_chat_msg: "قد تكون هذه حالة طبية طارئة. يُرجى التوجه لأقرب قسم طوارئ أو الاتصال بالإسعاف فورًا.",
     linked_prefix: "الأشعة مربوطة · للإرشاد الطبي فقط",
     unlinked_prefix: "الأشعة غير مربوطة بالردود",
-    btn_book_doctor: "حجز طبيب",
+    btn_book_doctor: "احجز طبيب",
+    btn_book_doctor_dock: "احجز طبيب",
     booking_title: "حجز موعد طبيب وتقييم الأعراض",
-    booking_sub: "حجز العيادات وتقييم الأعراض خطوة بخطوة بالعربي أو الإنجليزي",
+    booking_sub: "حجز العيادات في مختلف التخصصات وتقييم الأعراض بالعربي أو الإنجليزي",
     booking_reset: "إعادة ضبط",
-    booking_ph: "مثال: دكتور مخ وأعصاب في القاهرة بعد الساعة 6 يوم الجمعة...",
-    booking_empty_h: "احجز طبيبًا مختصًا أو قيّم أعراضك",
-    booking_empty_p: "اكتب التفاصيل في جملة واحدة أو خطوة بخطوة، ويمكنك التبديل بين الحجز وتقييم الأعراض في أي وقت.",
+    booking_ph: "مثال: دكتور باطنة أو قلب أو مخ وأعصاب في القاهرة...",
+    booking_empty_h: "احجز طبيبًا في أي تخصص أو قيّم أعراضك",
+    booking_empty_p: "اكتب التخصص والمدينة والوقت في جملة واحدة أو خطوة بخطوة (باطنة، قلب، مخ وأعصاب، أشعة، أنف وأذن).",
   },
 };
 
@@ -179,14 +181,14 @@ const CONSULT_STARTERS = {
 
 const BOOKING_STARTERS = {
   en: [
-    "Book a neurology doctor in Cairo after 6 pm on Friday",
-    "Book a neurology clinic in Menofia on Saturday before 6 pm",
-    "Start a symptom check for a severe headache for 3 days",
+    "Book a general medicine doctor in Cairo online on Friday",
+    "Book a cardiology doctor in Cairo on Thursday evening",
+    "Book a neurology doctor in Menofia on Saturday",
   ],
   ar: [
-    "احجزلي دكتور مخ وأعصاب في القاهرة بعد الساعة 6 يوم الجمعة",
-    "احجز عيادة مخ وأعصاب في المنوفية يوم السبت قبل الساعة 6",
-    "اعملي تقييم أعراض لصداع شديد بقاله 3 أيام",
+    "احجزلي دكتور باطنة في القاهرة أونلاين يوم الجمعة",
+    "احجز دكتور قلب في القاهرة يوم الخميس بالليل",
+    "احجز دكتور مخ وأعصاب في المنوفية يوم السبت",
   ],
 };
 
@@ -1352,6 +1354,7 @@ function initEvents() {
   const closeBooking = () => {
     $("bookingModal").classList.add("hidden");
   };
+  $("openBookingLandingBtn").addEventListener("click", openBooking);
   $("openBookingTopBtn").addEventListener("click", openBooking);
   $("openBookingDiagBtn").addEventListener("click", openBooking);
   $("bookingCloseBtn").addEventListener("click", closeBooking);

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -49,6 +49,19 @@
          VIEW 1: FLAGSHIP LANDING PAGE (ZERO ML JARGON)
          ==================================================================== -->
     <main id="view-landing" class="landing">
+      <!-- Left-Edge Docked Quick Book a Doctor Side Tab -->
+      <button class="book-dock-tab" id="openBookingLandingBtn" type="button" aria-label="Book a Doctor">
+        <svg class="book-dock-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2.5" ry="2.5"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="12" y1="11" x2="12" y2="17"/>
+          <line x1="9" y1="14" x2="15" y2="14"/>
+        </svg>
+        <span data-i18n="btn_book_doctor_dock">Book a Doctor</span>
+        <span class="book-dock-dot" aria-hidden="true"></span>
+      </button>
+
       <div class="eyebrow-pill">
         <span class="pulse-dot"></span>
         <span data-i18n="hero_eyebrow">Clinical Brain Screening &amp; Bilingual Medical Care</span>
@@ -451,7 +464,7 @@
     </div>
   </div>
 
-  <script src="./config.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./config.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
