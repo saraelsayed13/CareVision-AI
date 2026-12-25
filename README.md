@@ -60,7 +60,7 @@ flowchart LR
 
 - **Brain Scan Studio (`frontend/`):** Drag-and-drop scan upload (`.dcm`, `.png`, `.jpg`), curated unseen CT/MRI sample picker, automatic modality detection, interactive before/after split wipe curtain, live attention-map opacity slider, side-by-side comparison, zoom controls, radial confidence gauge, and one-click **Clinical PDF Report** export.
 - **Medical Consultation & Adaptive UX:** Dedicated General Medical Consultation workspace and scan-linked Neurology Assistant with voice input, clickable verified citations, private per-browser history (`localStorage`), one-click **Light / Dark mode**, and full **English (LTR) / Arabic (RTL)** support with zero frontend build dependencies.
-- **Decoupled FastAPI REST API (`backend/api.py`):** Serves `/health`, `/api/v1/samples`, `/api/v1/samples/{id}/analyze`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, and interactive Swagger documentation at `/docs`.
+- **Decoupled FastAPI REST API (`backend/api.py`):** Serves `/health`, `/api/v1/samples`, `/api/v1/samples/{id}/analyze`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/dialogue/step`, `/api/v1/voice/transcribe`, and interactive Swagger documentation at `/docs`.
 
 ## Evaluation Results
 

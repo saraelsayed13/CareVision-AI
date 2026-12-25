@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -187,7 +187,11 @@
           <span class="p-sep">→</span>
           <span class="p-step" id="stepExplain">3. <span data-i18n="step_3">Visual Highlight &amp; Care Notes</span></span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="icon-pill booking-trigger-pill" id="openBookingTopBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span data-i18n="btn_book_doctor">Book Doctor</span>
+          </button>
           <button class="icon-pill" id="uploadNewBtn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span data-i18n="btn_upload">Upload Scan</span>
@@ -331,6 +335,10 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
                 <span data-i18n="btn_pdf">Export Clinical PDF</span>
               </button>
+              <button class="btn-secondary" id="openBookingDiagBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span data-i18n="btn_book_doctor">Book Doctor</span>
+              </button>
             </div>
           </div>
         </div>
@@ -409,7 +417,41 @@
     </section>
   </div>
 
-  <script src="./config.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <!-- ====================================================================
+       DEDICATED DOCTOR APPOINTMENT & TRIAGE MODAL (DECOUPLED FROM CHAT)
+       ==================================================================== -->
+  <div class="modal-backdrop hidden" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-head-title">
+          <span class="brand-mark" style="width:30px;height:30px;border-radius:9px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <div>
+            <h3 id="bookingModalTitle" data-i18n="booking_title">Doctor Appointment &amp; Triage</h3>
+            <p class="modal-sub" data-i18n="booking_sub">Guided scheduling and symptom intake in English or Arabic</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="icon-pill" id="bookingResetBtn" data-i18n="booking_reset">Reset</button>
+          <button class="icon-pill" id="bookingCloseBtn" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="slot-progress-bar" id="bookingSlotsBar"></div>
+
+      <div class="chat-messages modal-messages" id="bookingMessages"></div>
+
+      <form class="composer" id="bookingForm">
+        <input type="text" id="bookingInput" autocomplete="off" data-i18n-placeholder="booking_ph" placeholder="e.g., Neurology doctor in Cairo after 6 pm on Friday..." />
+        <button type="submit" class="composer-btn send-btn" title="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="./config.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

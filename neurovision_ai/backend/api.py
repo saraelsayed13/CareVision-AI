@@ -42,7 +42,7 @@ except ImportError:
     pass
 
 from rag.config import RAGConfig
-from rag.dialogue_manager import MedicalGUSAgent, is_explicit_gus_trigger
+from rag.dialogue_manager import FRAME_SCHEMAS, MedicalGUSAgent
 from rag.guardrails import greeting_reply, is_greeting
 from rag.pipeline import NeuroVisionRAG
 from rag.voice import transcribe_audio
@@ -205,10 +205,6 @@ class ChatRequest(BaseModel):
         default=None,
         description="Optional read-only CNN screening JSON attached in neuro mode.",
     )
-    dialogue_state: dict[str, Any] | None = Field(
-        default=None,
-        description="Optional multi-frame GUS dialogue state for task-based booking/triage.",
-    )
 
 
 class CitationItem(BaseModel):
@@ -226,8 +222,21 @@ class ChatResponse(BaseModel):
     cnn_context_attached: bool
     citations: list[CitationItem] = Field(default_factory=list)
     llm_provider: str = ""
-    active_frame: str | None = None
+
+
+class DialogueStepRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
     dialogue_state: dict[str, Any] | None = None
+
+
+class DialogueStepResponse(BaseModel):
+    handled: bool
+    answer: str
+    active_frame: str | None = None
+    completed_frames: list[str] = Field(default_factory=list)
+    emergency_flag: bool = False
+    dialogue_state: dict[str, Any]
+    slot_order: list[str] = Field(default_factory=list)
 
 
 class ScanAnalyzeResponse(BaseModel):
@@ -386,27 +395,7 @@ def medical_chat(req: ChatRequest) -> ChatResponse:
             cnn_context_attached=False,
             citations=[],
             llm_provider="fast_greeting",
-            active_frame=(req.dialogue_state or {}).get("active_frame") if isinstance(req.dialogue_state, dict) else None,
-            dialogue_state=req.dialogue_state,
         )
-
-    # Task-based GUS multi-frame dialogue agent (Doctor Booking & Clinical Symptom Triage)
-    has_active_frame = isinstance(req.dialogue_state, dict) and bool(req.dialogue_state.get("active_frame"))
-    if has_active_frame or is_explicit_gus_trigger(query):
-        gus = MedicalGUSAgent(req.dialogue_state)
-        gus_out = gus.step(query)
-        if gus_out.get("handled"):
-            return ChatResponse(
-                answer=gus_out["answer"],
-                mode=req.mode,
-                in_domain=True,
-                emergency_flag=bool(gus_out.get("emergency_flag", False)),
-                cnn_context_attached=False,
-                citations=[],
-                llm_provider="gus_frame_agent",
-                active_frame=gus_out.get("active_frame"),
-                dialogue_state=gus_out.get("dialogue_state"),
-            )
 
     rag = engines.get_rag()
     hist = [{"role": m.role, "content": m.content} for m in req.history[-12:]]
@@ -436,8 +425,33 @@ def medical_chat(req: ChatRequest) -> ChatResponse:
         cnn_context_attached=bool(resp.cnn_context_attached),
         citations=citations,
         llm_provider=resp.llm_provider or "",
-        active_frame=(req.dialogue_state or {}).get("active_frame") if isinstance(req.dialogue_state, dict) else None,
-        dialogue_state=req.dialogue_state,
+    )
+
+
+@app.post("/api/v1/dialogue/step", response_model=DialogueStepResponse, tags=["Appointment & Triage"])
+def dialogue_step(req: DialogueStepRequest) -> DialogueStepResponse:
+    msg = req.message.strip()
+    if not msg:
+        raise HTTPException(status_code=400, detail="Message must not be empty.")
+    agent = MedicalGUSAgent(req.dialogue_state)
+    out = agent.step(msg)
+    if not out.get("handled"):
+        # Default gracefully to appointment booking frame inside the dedicated booking drawer
+        state = out.get("dialogue_state") or MedicalGUSAgent.empty_state()
+        state["active_frame"] = "appointment_booking"
+        agent = MedicalGUSAgent(state)
+        out = agent.step(msg)
+
+    active = out.get("active_frame")
+    slot_order = FRAME_SCHEMAS[active]["slot_order"] if active in FRAME_SCHEMAS else []
+    return DialogueStepResponse(
+        handled=True,
+        answer=out.get("answer", ""),
+        active_frame=active,
+        completed_frames=out.get("completed_frames", []),
+        emergency_flag=bool(out.get("emergency_flag", False)),
+        dialogue_state=out.get("dialogue_state") or MedicalGUSAgent.empty_state(),
+        slot_order=slot_order,
     )
 
 

@@ -52,6 +52,13 @@ const I18N = {
     lbl_certainty: "Confidence",
     btn_explain: "Explain Scan with Assistant",
     btn_pdf: "Export Clinical PDF",
+    btn_book_doctor: "Book Doctor",
+    booking_title: "Doctor Appointment & Triage",
+    booking_sub: "Guided scheduling and symptom intake in English or Arabic",
+    booking_reset: "Reset",
+    booking_ph: "e.g., Neurology doctor in Cairo after 6 pm on Friday...",
+    booking_empty_h: "Schedule a specialist or check symptoms",
+    booking_empty_p: "Write all details in one sentence or step by step. You can switch between booking and symptom check anytime.",
     neuro_title: "Neurology Assistant",
     btn_new_chat: "New Chat",
     scan_not_linked: "Upload a scan to link clinical context",
@@ -145,6 +152,13 @@ const I18N = {
     emergency_chat_msg: "قد تكون هذه حالة طبية طارئة. يُرجى التوجه لأقرب قسم طوارئ أو الاتصال بالإسعاف فورًا.",
     linked_prefix: "الأشعة مربوطة · للإرشاد الطبي فقط",
     unlinked_prefix: "الأشعة غير مربوطة بالردود",
+    btn_book_doctor: "حجز طبيب",
+    booking_title: "حجز موعد طبيب وتقييم الأعراض",
+    booking_sub: "حجز العيادات وتقييم الأعراض خطوة بخطوة بالعربي أو الإنجليزي",
+    booking_reset: "إعادة ضبط",
+    booking_ph: "مثال: دكتور مخ وأعصاب في القاهرة بعد الساعة 6 يوم الجمعة...",
+    booking_empty_h: "احجز طبيبًا مختصًا أو قيّم أعراضك",
+    booking_empty_p: "اكتب التفاصيل في جملة واحدة أو خطوة بخطوة، ويمكنك التبديل بين الحجز وتقييم الأعراض في أي وقت.",
   },
 };
 
@@ -152,13 +166,26 @@ const CONSULT_STARTERS = {
   en: [
     "I have a fever and a sore throat. When should I see a doctor?",
     "What do high cholesterol results mean, and how can I improve them?",
-    "Book a neurology doctor in Cairo after 6 pm on Friday",
-    "Start a symptom check for a severe headache for 3 days",
+    "What does a Complete Blood Count (CBC) test measure?",
+    "Can I take antibiotics for a viral common cold?",
   ],
   ar: [
     "أنا عندي برد وتكسير في جسمي، أعمل إيه؟",
     "تحليل السكر التراكمي HbA1c بيقيس إيه؟",
+    "إيه هي أعراض الأنيميا ونقص الحديد؟",
+    "إيه أحسن نظام أكل لمريض السكر؟",
+  ],
+};
+
+const BOOKING_STARTERS = {
+  en: [
+    "Book a neurology doctor in Cairo after 6 pm on Friday",
+    "Book a neurology clinic in Menofia on Saturday before 6 pm",
+    "Start a symptom check for a severe headache for 3 days",
+  ],
+  ar: [
     "احجزلي دكتور مخ وأعصاب في القاهرة بعد الساعة 6 يوم الجمعة",
+    "احجز عيادة مخ وأعصاب في المنوفية يوم السبت قبل الساعة 6",
     "اعملي تقييم أعراض لصداع شديد بقاله 3 أيام",
   ],
 };
@@ -192,10 +219,11 @@ const state = {
   zoom: 1,
   linkScan: true,
   neuroMessages: [],
-  neuroDialogueState: null,
   consultChats: [],
   activeConsultId: null,
-  busyChat: { neuro: false, general: false },
+  busyChat: { neuro: false, general: false, booking: false },
+  bookingMessages: [],
+  bookingState: null,
 };
 
 function loadLocalState() {
@@ -327,6 +355,8 @@ function applyLanguage() {
   renderNeuroChat();
   renderConsultSidebar();
   renderConsultChat();
+  renderBookingSlots();
+  renderBookingMessages();
 }
 
 function setView(view) {
@@ -933,7 +963,6 @@ async function sendChat(mode, text) {
       mode,
       history,
       cnn_result: mode === "neuro" && state.scan && state.linkScan ? state.scan.res.cnn_result : null,
-      dialogue_state: mode === "general" ? (activeConsult?.dialogueState || null) : (state.neuroDialogueState || null),
     };
     const r = await apiFetchWithWakeup(
       `${API_BASE}/api/v1/chat`,
@@ -953,11 +982,6 @@ async function sendChat(mode, text) {
     );
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || "Assistant unavailable.");
-    if (mode === "general" && activeConsult) {
-      activeConsult.dialogueState = data.dialogue_state || null;
-    } else if (mode === "neuro") {
-      state.neuroDialogueState = data.dialogue_state || null;
-    }
     Object.assign(pendingMsg, {
       pending: false,
       content: data.answer || "I could not generate a response right now.",
@@ -982,6 +1006,148 @@ async function sendChat(mode, text) {
     } else {
       renderNeuroChat();
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dedicated Doctor Booking & Triage Modal (Frame-Based Dialogue Endpoint)
+// ---------------------------------------------------------------------------
+const SLOT_META = {
+  appointment_booking: [
+    ["specialty", "Specialty", "التخصص"],
+    ["city", "City", "المدينة"],
+    ["day", "Day", "اليوم"],
+    ["time", "Time", "الوقت"],
+    ["visit_type", "Visit Type", "نوع الكشف"],
+  ],
+  symptom_triage: [
+    ["symptom", "Symptom", "العرض"],
+    ["duration", "Duration", "المدة"],
+    ["severity", "Severity", "الشدة"],
+    ["age_group", "Age Group", "الفئة العمرية"],
+    ["red_flags", "Warning Signs", "علامات الخطورة"],
+  ],
+};
+
+function renderBookingSlots() {
+  const bar = $("bookingSlotsBar");
+  if (!bar) return;
+  const activeFrame = (state.bookingState && state.bookingState.active_frame) || "appointment_booking";
+  const slotsObj = (state.bookingState && state.bookingState.frames && state.bookingState.frames[activeFrame]) || {};
+  const meta = SLOT_META[activeFrame] || SLOT_META.appointment_booking;
+  bar.innerHTML = "";
+  meta.forEach(([key, lblEn, lblAr]) => {
+    const val = slotsObj[key];
+    const chip = document.createElement("span");
+    chip.className = `slot-chip${val ? " filled" : ""}`;
+    const label = state.lang === "ar" ? lblAr : lblEn;
+    const valText = val ? (typeof val === "object" ? val.label : String(val)) : "";
+    chip.textContent = valText ? `${label}: ${valText}` : label;
+    bar.appendChild(chip);
+  });
+}
+
+function renderBookingMessages() {
+  const container = $("bookingMessages");
+  if (!container) return;
+  container.innerHTML = "";
+  if (!state.bookingMessages.length) {
+    const empty = document.createElement("div");
+    empty.className = "chat-empty";
+    empty.innerHTML = `<h4>${escapeHtml(t("booking_empty_h"))}</h4><p>${escapeHtml(t("booking_empty_p"))}</p>`;
+    const chips = document.createElement("div");
+    chips.className = "starter-chips";
+    BOOKING_STARTERS[state.lang].forEach((prompt) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "starter-chip";
+      b.dir = hasArabic(prompt) ? "rtl" : "ltr";
+      b.textContent = prompt;
+      b.addEventListener("click", () => sendBookingMessage(prompt));
+      chips.appendChild(b);
+    });
+    empty.appendChild(chips);
+    container.appendChild(empty);
+    return;
+  }
+
+  state.bookingMessages.forEach((m) => {
+    const wrap = document.createElement("div");
+    wrap.className = `msg ${m.role}`;
+    const dir = hasArabic(m.content) ? "rtl" : "ltr";
+    if (m.role === "assistant" && m.emergency) {
+      const em = document.createElement("div");
+      em.className = "urgent-banner";
+      em.dir = dir;
+      em.textContent = t("emergency_chat_msg");
+      wrap.appendChild(em);
+    }
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.dir = dir;
+    if (m.pending) {
+      bubble.innerHTML = '<div class="thinking-dots"><i></i><i></i><i></i></div>';
+    } else if (m.role === "user") {
+      bubble.textContent = m.content;
+    } else {
+      bubble.innerHTML = renderMarkdown(m.content);
+    }
+    wrap.appendChild(bubble);
+    container.appendChild(wrap);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendBookingMessage(text) {
+  const q = (text || "").trim();
+  if (!q || state.busyChat.booking) return;
+  state.busyChat.booking = true;
+
+  state.bookingMessages.push({ role: "user", content: q });
+  const pendingMsg = { role: "assistant", content: "", pending: true };
+  state.bookingMessages.push(pendingMsg);
+  renderBookingMessages();
+
+  try {
+    const r = await apiFetchWithWakeup(
+      `${API_BASE}/api/v1/dialogue/step`,
+      () => ({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: q,
+          dialogue_state: state.bookingState,
+        }),
+      }),
+      () => {
+        pendingMsg.content =
+          state.lang === "ar"
+            ? "جاري تجهيز نظام الحجز..."
+            : "Connecting to scheduling assistant...";
+        renderBookingMessages();
+      }
+    );
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Booking service unavailable.");
+    state.bookingState = data.dialogue_state || null;
+    Object.assign(pendingMsg, {
+      pending: false,
+      content: data.answer || "",
+      emergency: Boolean(data.emergency_flag),
+    });
+  } catch {
+    Object.assign(pendingMsg, {
+      pending: false,
+      content:
+        state.lang === "ar"
+          ? "تعذر الاتصال بخدمة الحجز حاليًا. حاول مرة أخرى بعد قليل."
+          : "Could not reach the booking assistant right now. Please try again shortly.",
+      emergency: false,
+    });
+  } finally {
+    state.busyChat.booking = false;
+    renderBookingSlots();
+    renderBookingMessages();
   }
 }
 
@@ -1173,8 +1339,40 @@ function initEvents() {
   });
   $("neuroResetBtn").addEventListener("click", () => {
     state.neuroMessages = [];
-    state.neuroDialogueState = null;
     renderNeuroChat();
+  });
+
+  // Dedicated Doctor Booking & Symptom Triage Modal (Decoupled from Medical Chat)
+  const openBooking = () => {
+    $("bookingModal").classList.remove("hidden");
+    renderBookingSlots();
+    renderBookingMessages();
+    setTimeout(() => $("bookingInput").focus(), 60);
+  };
+  const closeBooking = () => {
+    $("bookingModal").classList.add("hidden");
+  };
+  $("openBookingTopBtn").addEventListener("click", openBooking);
+  $("openBookingDiagBtn").addEventListener("click", openBooking);
+  $("bookingCloseBtn").addEventListener("click", closeBooking);
+  $("bookingModal").addEventListener("click", (e) => {
+    if (e.target === $("bookingModal")) closeBooking();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("bookingModal").classList.contains("hidden")) closeBooking();
+  });
+  $("bookingResetBtn").addEventListener("click", () => {
+    state.bookingMessages = [];
+    state.bookingState = null;
+    renderBookingSlots();
+    renderBookingMessages();
+  });
+  $("bookingForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = $("bookingInput");
+    const val = inp.value;
+    inp.value = "";
+    sendBookingMessage(val);
   });
   $("neuroForm").addEventListener("submit", (e) => {
     e.preventDefault();
