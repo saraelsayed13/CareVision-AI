@@ -10,6 +10,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/Vision-PyTorch%20%26%20ONNX-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-HTML%20%2F%20CSS%20%2F%20JS-0F766E?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
 ![Docker](https://img.shields.io/badge/Deploy-Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
@@ -24,7 +25,14 @@
 - **Automatic Modality Routing:** Detects Head CT vs. Brain MRI automatically from `.dcm`, `.png`, and `.jpg` scans using unified Brain ROI preprocessing (`brain_roi_p1_p99`) and DenseNet121 with Flip TTA.
 - **Explainable Brain Scan Screening:** Head CT hemorrhage detection (Binary + 5 subtypes with 3-channel HU windowing) and Brain MRI tumor classification (Glioma, Meningioma, Pituitary, No Tumor) with Grad-CAM visual attention overlays.
 - **Bilingual Medical Assistant (EN / AR):** Dual knowledge-base Hybrid RAG (Qdrant + BM25 RRF) with voice input, emergency alerts, out-of-domain guardrails, and verified WHO, NHS, NIH, and RSNA references.
-- **Lightweight Production Stack:** Custom Light/Dark bilingual web UI served by a decoupled FastAPI REST API supporting both PyTorch GPU and low-memory ONNX Runtime deployment (~280 MB RAM).
+- **Lightweight Production Stack:** Custom bilingual Light/Dark web frontend (`frontend/`) paired with a decoupled FastAPI REST API (`backend/`) supporting both PyTorch GPU and low-memory ONNX Runtime deployment (~280 MB RAM).
+
+## Web Interface (`frontend/`)
+
+- **Brain Scan Studio:** Drag-and-drop upload (`.dcm`, `.png`, `.jpg`), curated CT/MRI sample scan picker, and a live 3-step clinical screening workflow.
+- **Interactive Visual Attention Viewer:** Before/after split wipe curtain, live overlay opacity slider, side-by-side comparison, zoom controls, radial confidence gauge, and one-click **Clinical PDF Report** export.
+- **Bilingual Medical Consultation:** Dedicated General Consultation workspace and scan-linked Neurology Assistant with voice recording, clickable official citations, emergency warning banners, and private per-browser history (`localStorage`).
+- **Adaptive UX:** One-click **Light / Dark mode** toggle and full **English (LTR) / Arabic (RTL)** language switching with zero build dependencies.
 
 ## Architecture
 
