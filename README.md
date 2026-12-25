@@ -7,7 +7,8 @@
 Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical RAG assistant grounded in WHO, NHS, NIH, and RSNA.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge&logo=streamlit&logoColor=white)](https://carevision-neuro.streamlit.app)
-[![Model Weights](https://img.shields.io/badge/Hugging%20Face-Model%20Weights-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/sarsoraa/carevision-ai-models)
+
+**Live Demo:** https://carevision-neuro.streamlit.app
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
@@ -46,7 +47,6 @@ flowchart LR
 - **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
 - **Scan-Aware Neurology Assistant (`rag/`):** Backed by NIH NINDS, NCI, and RSNA. Strict clinical boundary: only the CNN analyzes scans; the assistant explains predictions as read-only context.
 - **Hybrid Retrieval & Guardrails (`rag/`):** Parent-child chunking, Qdrant dense search + BM25 fused via RRF, out-of-domain filtering, emergency alerts, and automatic Gemini-to-Groq failover.
-- **FastAPI Backend & Docker Deployment (`backend/`, `Dockerfile`):** Decoupled REST API (`/health`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, Swagger `/docs`) packaged with Streamlit for single-container deployment on Docker or Hugging Face Spaces.
 
 ## Key Results
 
@@ -94,7 +94,6 @@ CareVision-AI/
 └── neurovision_ai/
     ├── app.py                                 # Streamlit web application
     ├── start.sh                               # Container entrypoint (FastAPI + Streamlit)
-    ├── download_models.py                     # Optional Hugging Face Hub checkpoint fetcher
     ├── build_rag_index.py                     # Local Qdrant + BM25 index builder
     ├── eval_rag.py                            # Bilingual RAG evaluation suite
     ├── backend/                               # FastAPI REST API (api.py, Swagger /docs)
@@ -128,9 +127,7 @@ uvicorn backend.api:app --host 127.0.0.1 --port 8000 &
 CAREVISION_API_URL=http://127.0.0.1:8000 streamlit run app.py
 ```
 
-Trained `.pt` weights (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`) are hosted on [Hugging Face (`sarsoraa/carevision-ai-models`)](https://huggingface.co/sarsoraa/carevision-ai-models) and download automatically when `HF_MODEL_REPO=sarsoraa/carevision-ai-models` is set.
 
-### Docker / Hugging Face Spaces
 
 ```bash
 docker build -t carevision-ai .
