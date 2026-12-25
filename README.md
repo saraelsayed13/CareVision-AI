@@ -2,138 +2,107 @@
 
 # CareVision AI
 
-**Where Medical Vision Meets Clear Care**
-
-Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical RAG assistant grounded in WHO, NHS, NIH, and RSNA.
+**Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical assistant grounded in WHO, NHS, NIH, and RSNA.**
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge)](https://carevision-ai-efc94.containers.snapdeploy.app)
 
-
 **Live Demo:** https://carevision-ai-efc94.containers.snapdeploy.app
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet121-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/Vision-PyTorch%20%26%20ONNX-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
 ![Docker](https://img.shields.io/badge/Deploy-Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Qdrant](https://img.shields.io/badge/Vector%20DB-Qdrant%20Hybrid-DC244C?style=flat-square)
-![Explainability](https://img.shields.io/badge/XAI-Grad--CAM-1E6F68?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-
-
-
-<br/><br/>
-<img width="1548" height="925" alt="image" src="https://github.com/user-attachments/assets/cd884697-5ef1-47bd-a3f4-e54e08c2eaad" />
+<br/>
+<img width="90%" alt="CareVision AI Web Interface" src="https://github.com/user-attachments/assets/cd884697-5ef1-47bd-a3f4-e54e08c2eaad" />
 
 </div>
 
-## System Architecture
+## Highlights
+
+- **Automatic Modality Routing:** Detects Head CT vs. Brain MRI automatically from `.dcm`, `.png`, and `.jpg` scans using unified Brain ROI preprocessing (`brain_roi_p1_p99`) and DenseNet121 with Flip TTA.
+- **Explainable Brain Scan Screening:** Head CT hemorrhage detection (Binary + 5 subtypes with 3-channel HU windowing) and Brain MRI tumor classification (Glioma, Meningioma, Pituitary, No Tumor) with Grad-CAM visual attention overlays.
+- **Bilingual Medical Assistant (EN / AR):** Dual knowledge-base Hybrid RAG (Qdrant + BM25 RRF) with voice input, emergency alerts, out-of-domain guardrails, and verified WHO, NHS, NIH, and RSNA references.
+- **Lightweight Production Stack:** Custom Light/Dark bilingual web UI served by a decoupled FastAPI REST API supporting both PyTorch GPU and low-memory ONNX Runtime deployment (~280 MB RAM).
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[User: Text / Voice / Brain Scan] --> W{Workspace}
-    W -->|Medical Consultation| G[General Hybrid RAG<br/>Qdrant + BM25 RRF]
-    W -->|Brain Scan & Neurology| R[Modality Routing<br/>CT vs MRI]
-    R -->|Head CT| CT[Hemorrhage CNN<br/>DenseNet121 + Grad-CAM]
-    R -->|Brain MRI| MRI[Brain Tumor CNN<br/>DenseNet121 + Grad-CAM]
-    CT -->|Read-Only JSON| N[Neurology Hybrid RAG<br/>Scan-Aware Explanation]
+    U[User: Scan / Text / Voice] --> UI[Web Frontend & FastAPI]
+    UI -->|General Medical| G[General Hybrid RAG]
+    UI -->|Brain Scan| R[CT vs MRI Router]
+    R -->|Head CT| CT[CT Hemorrhage CNN + Grad-CAM]
+    R -->|Brain MRI| MRI[MRI Tumor CNN + Grad-CAM]
+    CT -->|Read-Only JSON| N[Neurology Hybrid RAG]
     MRI -->|Read-Only JSON| N
-    G --> C[Grounded Answer + Official Citations]
-    N --> C
+    G --> OUT[Grounded Answer + Citations]
+    N --> OUT
 ```
 
-## Core Modules
+## Evaluation Results
 
-- **CT vs. MRI Modality Router (`vision/`):** Unified anti-shortcut Brain ROI preprocessing (`brain_roi_p1_p99`) on CT Brain Window grayscale and Brain MRI with DenseNet121 + Flip TTA for automatic `.dcm`, `.png`, and `.jpg` routing.
-- **Head CT Hemorrhage Screening (`vision/`):** Calibrated DICOM Hounsfield Units (HU), 12-bit fix, 3-channel neuroradiology windowing (Brain, Subdural, Bone), patient-level zero-leakage split, DenseNet121 multi-label detection (Binary + 5 subtypes) with Flip TTA, and Pure-PyTorch Grad-CAM.
-- **Brain MRI Tumor Classification (`vision/`):** SHA-256 + perceptual dHash leak-free splits, automatic Brain ROI contour cropping, 1st-99th percentile intensity standardization, domain-generalization augmentations, DenseNet121 4-class screening (Glioma, Meningioma, Pituitary, No Tumor) with Flip TTA, and Grad-CAM.
-- **Medical Consultation (`rag/`):** Bilingual Arabic/English chat with voice input (Whisper + Gemini Audio fallback), persistent multi-turn history, and clickable WHO, NHS, and NIH citations.
-- **Scan-Aware Neurology Assistant (`rag/`):** Backed by NIH NINDS, NCI, and RSNA. Strict clinical boundary: only the CNN analyzes scans; the assistant explains predictions as read-only context.
-- **Hybrid Retrieval & Guardrails (`rag/`):** Parent-child chunking, Qdrant dense search + BM25 fused via RRF, out-of-domain filtering, emergency alerts, and automatic Gemini-to-Groq failover.
-- **Web Frontend, FastAPI Backend & Docker Deployment (`frontend/`, `backend/`, `Dockerfile`):** Custom bilingual Light/Dark clinical web interface connected to a decoupled FastAPI REST API (`/health`, `/api/v1/samples`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/voice/transcribe`, Swagger `/docs`) supporting both PyTorch GPU and low-memory ONNX Runtime deployment.
+| Module | Leak-Free Test Set | Key Metrics |
+| :--- | :--- | :--- |
+| **CT vs. MRI Modality Router** | 898 unseen scans | `99.44%` Accuracy, `99.98%` ROC-AUC, `100%` CT Recall |
+| **Head CT Hemorrhage CNN** | 25,647 unseen slices | `95.22%` Binary Acc, `97.10%` Binary AUC, `96.86%` Mean AUC |
+| **Brain MRI Tumor CNN** | 1,445 unseen scans | `94.95%` Accuracy, `98.95%` Macro ROC-AUC, `94.81%` Macro-F1 |
+| **Bilingual Hybrid Medical RAG** | EN + AR eval suite | `1.000` Recall@5, `1.000` MRR, `100%` OOD Rejection |
 
-## Key Results
-
-- **CT vs. MRI Modality Router (898 unseen test scans, patient + dHash leak-free):** `99.44%` Test Accuracy, `99.98%` ROC-AUC, `100%` CT Recall.
-- **Head CT Hemorrhage CNN (25,647 unseen test slices, zero patient leakage):** `95.22%` Binary Accuracy, `97.10%` Binary ROC-AUC, `96.86%` Mean ROC-AUC across all 6 labels.
-- **Brain MRI Tumor CNN (1,445 unseen test scans, SHA-256 + dHash leak-free):** `94.95%` Test Accuracy, `98.95%` Macro ROC-AUC, `94.81%` Macro-F1 across all 4 classes.
-- **Bilingual Hybrid Medical RAG (`eval_rag.py`):** `1.000` Recall@5, `1.000` MRR (English and Arabic), `100%` out-of-domain rejection.
-
-### CT vs. MRI Modality Router Evaluation
+<details>
+<summary><strong>View Confusion Matrices, ROC Curves & Grad-CAM Visuals</strong></summary>
 
 <p align="center">
-  <img src="neurovision_ai/evaluation/ct_mri_router/02_router_test_confusion_and_roc.png" width="88%" alt="CT vs MRI Router Test Confusion Matrix and ROC Curve" />
+  <img src="neurovision_ai/evaluation/ct_mri_router/02_router_test_confusion_and_roc.png" width="88%" alt="CT vs MRI Router Evaluation" />
 </p>
-
-### Head CT Hemorrhage Evaluation & Grad-CAM
-
 <p align="center">
-  <img src="neurovision_ai/evaluation/ct_hemorrhage/04_test_confusion_and_roc.png" width="88%" alt="CT Test Confusion Matrix and ROC Curves" />
+  <img src="neurovision_ai/evaluation/ct_hemorrhage/04_test_confusion_and_roc.png" width="88%" alt="Head CT Hemorrhage Evaluation" />
 </p>
-
 <p align="center">
-  <img src="neurovision_ai/evaluation/ct_hemorrhage/05_gradcam_explanations.png" width="88%" alt="CT Grad-CAM Visual Explanations" />
+  <img src="neurovision_ai/evaluation/ct_hemorrhage/05_gradcam_explanations.png" width="88%" alt="Head CT Grad-CAM" />
 </p>
-
-### Brain MRI Tumor Evaluation & Grad-CAM
-
 <p align="center">
-  <img src="neurovision_ai/evaluation/mri_tumor/04_test_confusion_and_roc.png" width="88%" alt="MRI Test Confusion Matrix and ROC Curves" />
+  <img src="neurovision_ai/evaluation/mri_tumor/04_test_confusion_and_roc.png" width="88%" alt="Brain MRI Tumor Evaluation" />
 </p>
-
 <p align="center">
-  <img src="neurovision_ai/evaluation/mri_tumor/05_gradcam_explanations.png" width="88%" alt="MRI Grad-CAM Visual Explanations" />
+  <img src="neurovision_ai/evaluation/mri_tumor/05_gradcam_explanations.png" width="88%" alt="Brain MRI Grad-CAM" />
 </p>
 
-## Repository Layout
+</details>
+
+## Project Structure
 
 ```text
 CareVision-AI/
-├── Dockerfile                                 # Lightweight ONNX FastAPI + Frontend deployment
-├── frontend/                                  # Custom bilingual Light/Dark clinical web UI
-├── assets/                                    # UI preview screenshots
-├── notebooks/
-│   ├── ct_mri_router_densenet121.ipynb        # CT vs. MRI Modality Router training & evaluation
-│   ├── rsna_hemorrhage_densenet121.ipynb      # Head CT Hemorrhage training & evaluation
-│   └── mri_brain_tumor_densenet121.ipynb      # Brain MRI Tumor training & evaluation
+├── Dockerfile                  # Lightweight ONNX FastAPI + Web UI container
+├── frontend/                   # Bilingual Light/Dark clinical web interface
+├── notebooks/                  # Training & evaluation notebooks (Router, CT, MRI)
 └── neurovision_ai/
-    ├── app.py                                 # Streamlit web application
-    ├── start.sh                               # Container entrypoint (FastAPI + Streamlit)
-    ├── build_rag_index.py                     # Local Qdrant + BM25 index builder
-    ├── eval_rag.py                            # Bilingual RAG evaluation suite
-    ├── backend/                               # FastAPI REST API (api.py, Swagger /docs)
-    ├── rag/                                   # Hybrid RAG, guardrails, voice, LLM failover
-    ├── vision/                                # PyTorch CNN inference & Grad-CAM
-    ├── knowledge_base/                        # KB build script & source provenance manifest
-    ├── sample_scans/
-    │   ├── ct_hemorrhage/                     # 10 unseen RSNA Test CT DICOMs
-    │   └── mri_tumor/                         # 8 unseen Test Brain MRI scans
-    ├── evaluation/
-    │   ├── ct_mri_router/                     # Router confusion matrix, ROC & metrics
-    │   ├── ct_hemorrhage/                     # CT curves, ROC, Confusion Matrix & Grad-CAM
-    │   └── mri_tumor/                         # MRI curves, ROC, Confusion Matrix & Grad-CAM
-    └── models/                                # Trained .pt checkpoints + thresholds
+    ├── backend/                # FastAPI REST API & Swagger docs (/docs)
+    ├── vision/                 # PyTorch & ONNX inference, Grad-CAM, ONNX exporter
+    ├── rag/                    # Hybrid RAG retriever, guardrails, voice, LLM failover
+    ├── knowledge_base/         # Verified medical KB fetcher & source manifest
+    ├── sample_scans/           # Unseen CT DICOM and Brain MRI sample cases
+    └── evaluation/             # Saved evaluation curves, confusion matrices & visuals
 ```
 
 ## Quickstart
+
+### Local
 
 ```bash
 cd neurovision_ai
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                      # Add GEMINI_API_KEY and/or GROQ_API_KEY
+cp .env.example .env            # Set GEMINI_API_KEY and/or GROQ_API_KEY
 
-# Build verified medical knowledge bases (WHO, NHS, NIH, RSNA, MedQuAD) & vector index
 python knowledge_base/fetch_medical_kb.py
 python build_rag_index.py
-
-# Run FastAPI backend + Streamlit UI (or run `streamlit run app.py` standalone)
-uvicorn backend.api:app --host 127.0.0.1 --port 8000 &
-CAREVISION_API_URL=http://127.0.0.1:8000 streamlit run app.py
+uvicorn backend.api:app --host 127.0.0.1 --port 8000
 ```
 
-Place trained `.pt` weights (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`) inside `neurovision_ai/models/`.
+Open `http://127.0.0.1:8000` (API docs at `/docs`). Place trained model weights inside `neurovision_ai/models/`.
 
 ### Docker
 
@@ -144,4 +113,4 @@ docker run -p 8000:8000 --env-file neurovision_ai/.env carevision-ai
 
 ## License & Disclaimer
 
-Licensed under the [MIT License](LICENSE). CareVision AI is an educational research prototype only, not a certified medical device and not a substitute for professional medical diagnosis or emergency care.
+Released under the [MIT License](LICENSE). CareVision AI is an educational research prototype only, not a certified medical device and not a substitute for professional medical diagnosis or emergency care.
