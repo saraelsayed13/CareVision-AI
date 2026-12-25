@@ -7,6 +7,7 @@
 Clinical brain CT/MRI screening paired with a bilingual Arabic/English medical RAG assistant grounded in WHO, NHS, NIH, and RSNA.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-CareVision%20AI-1E6F68?style=for-the-badge)](https://carevision-ai-efc94.containers.snapdeploy.app)
+<img width="1548" height="925" alt="image" src="https://github.com/user-attachments/assets/3c563037-2f50-4dc3-a3f3-56529a5f9440" />
 
 **Live Demo:** https://carevision-ai-efc94.containers.snapdeploy.app
 
