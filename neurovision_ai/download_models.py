@@ -33,14 +33,11 @@ COMMON_FILES = [
 ]
 
 TORCH_MODEL_FILES = [
-    ("router_ct_mri.pt", MODELS_DIR / "router_ct_mri.pt"),
     ("best_radimagenet_densenet121.pt", MODELS_DIR / "best_radimagenet_densenet121.pt"),
     ("best_radimagenet_densenet121_mri.pt", MODELS_DIR / "best_radimagenet_densenet121_mri.pt"),
 ]
 
 ONNX_MODEL_FILES = [
-    ("onnx/router_ct_mri.onnx", MODELS_DIR / "router_ct_mri.onnx"),
-    ("onnx/router_ct_mri.meta.json", MODELS_DIR / "router_ct_mri.meta.json"),
     ("onnx/hemorrhage_ct_densenet121.onnx", MODELS_DIR / "hemorrhage_ct_densenet121.onnx"),
     ("onnx/hemorrhage_ct_densenet121.meta.json", MODELS_DIR / "hemorrhage_ct_densenet121.meta.json"),
     ("onnx/tumor_mri_densenet121.onnx", MODELS_DIR / "tumor_mri_densenet121.onnx"),

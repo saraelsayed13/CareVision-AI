@@ -3,7 +3,7 @@ CareVision AI - FastAPI Production Backend.
 
 Exposes decoupled REST endpoints for:
   - GET  /health                    : Service health, CUDA status, loaded CNN checkpoints, and RAG readiness.
-  - POST /api/v1/scan/analyze       : CT vs. MRI Modality Router + Hemorrhage/Tumor DenseNet121 + Grad-CAM.
+  - POST /api/v1/scan/analyze       : Head CT Hemorrhage / Brain MRI Tumor DenseNet121 + Grad-CAM.
   - POST /api/v1/chat               : Bilingual (Arabic/English) Hybrid Medical RAG (General & Scan-Aware Neurology).
   - POST /api/v1/voice/transcribe   : Speech-to-Text via Groq Whisper Large-v3-Turbo + Gemini Audio fallback.
 
@@ -314,7 +314,8 @@ def analyze_sample(
         raise HTTPException(status_code=404, detail="Sample scan file missing.")
 
     analyzer = engines.get_analyzer()
-    res = analyzer.analyze_upload(fpath.read_bytes(), fpath.name, modality_override=modality)
+    resolved_modality = item["modality"] if modality == "Auto" else modality
+    res = analyzer.analyze_upload(fpath.read_bytes(), fpath.name, modality_override=resolved_modality)
     return ScanAnalyzeResponse(
         ready=bool(res.get("ready", False)),
         modality=str(res.get("modality", modality)),

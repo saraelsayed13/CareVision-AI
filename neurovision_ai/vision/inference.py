@@ -3,11 +3,9 @@ CareVision AI - Modular Vision Inference & Explainability Engine (ONNX Runtime &
 
 Supports two runtimes seamlessly:
   - ONNX Runtime (`onnxruntime`, zero PyTorch required, low-memory single-session mode):
-      * models/router_ct_mri.onnx (+ .meta.json)
       * models/hemorrhage_ct_densenet121.onnx (+ .meta.json, embedded exact Grad-CAM)
       * models/tumor_mri_densenet121.onnx (+ .meta.json, embedded exact Grad-CAM)
   - PyTorch (`torch` + `torchvision`, GPU/CPU with Pure-PyTorch Grad-CAM):
-      * models/router_ct_mri.pt
       * models/best_radimagenet_densenet121.pt
       * models/best_radimagenet_densenet121_mri.pt
 
@@ -73,7 +71,6 @@ DEFAULT_HEMORRHAGE_THRESHOLDS = {
     "any": 0.65,
 }
 DEFAULT_TUMOR_CLASSES = ["Glioma", "Meningioma", "No Tumor", "Pituitary"]
-DEFAULT_ROUTER_CLASSES = ["CT", "MRI"]
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 3, 1, 1)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 3, 1, 1)
@@ -295,7 +292,7 @@ class NeuroVisionAnalyzer:
         requested = (backend or os.getenv("CAREVISION_VISION_BACKEND", "auto")).strip().lower()
         has_onnx_files = any(
             (models_dir / name).exists()
-            for name in ("router_ct_mri.onnx", "hemorrhage_ct_densenet121.onnx", "tumor_mri_densenet121.onnx")
+            for name in ("hemorrhage_ct_densenet121.onnx", "tumor_mri_densenet121.onnx")
         )
         if requested == "onnx":
             self.backend = "onnx"
@@ -314,17 +311,14 @@ class NeuroVisionAnalyzer:
                 raise RuntimeError("ONNX backend requested, but `onnxruntime` is not installed.")
             self.hemorrhage_model, self.hemorrhage_thresholds, self.hemorrhage_meta = self._load_hemorrhage_onnx()
             self.tumor_model, self.tumor_classes, self.tumor_preprocessing = self._load_tumor_onnx()
-            self.router_model, self.router_classes, self.router_preprocessing = self._load_router_onnx()
         else:
             self.hemorrhage_model, self.hemorrhage_thresholds, self.hemorrhage_meta = self._load_hemorrhage_torch()
             self.tumor_model, self.tumor_classes, self.tumor_preprocessing = self._load_tumor_torch()
-            self.router_model, self.router_classes, self.router_preprocessing = self._load_router_torch()
 
     def status(self) -> dict[str, bool]:
         return {
             "hemorrhage_ct": self.hemorrhage_model is not None,
             "tumor_mri": self.tumor_model is not None,
-            "modality_router": self.router_model is not None,
             "cuda": bool(self.device is not None and self.device.type == "cuda"),
             "onnx": self.backend == "onnx",
         }
@@ -357,15 +351,6 @@ class NeuroVisionAnalyzer:
             return None, DEFAULT_TUMOR_CLASSES, "brain_roi_p1_p99"
         meta = self._read_meta(self.models_dir / "tumor_mri_densenet121.meta.json")
         classes = meta.get("class_names") or DEFAULT_TUMOR_CLASSES
-        preproc = meta.get("preprocessing", "brain_roi_p1_p99")
-        return _OnnxModelSlot(onnx_path, meta), classes, preproc
-
-    def _load_router_onnx(self):
-        onnx_path = self.models_dir / "router_ct_mri.onnx"
-        if not onnx_path.exists():
-            return None, DEFAULT_ROUTER_CLASSES, "brain_roi_p1_p99"
-        meta = self._read_meta(self.models_dir / "router_ct_mri.meta.json")
-        classes = meta.get("class_names") or DEFAULT_ROUTER_CLASSES
         preproc = meta.get("preprocessing", "brain_roi_p1_p99")
         return _OnnxModelSlot(onnx_path, meta), classes, preproc
 
@@ -450,75 +435,30 @@ class NeuroVisionAnalyzer:
         model.eval()
         return model, classes, preproc
 
-    def _load_router_torch(self):
-        candidates = [
-            self.models_dir / "router_ct_mri.pt",
-            self.models_dir / "modality_router.pt",
-        ]
-        ckpt_path = next((p for p in candidates if p.exists()), None)
-        if ckpt_path is None:
-            return None, DEFAULT_ROUTER_CLASSES, "raw"
-
-        ckpt = torch.load(ckpt_path, map_location=self.device, weights_only=False)
-        classes = ckpt.get("class_names", DEFAULT_ROUTER_CLASSES) if isinstance(ckpt, dict) else DEFAULT_ROUTER_CLASSES
-        preproc = ckpt.get("preprocessing", "raw") if isinstance(ckpt, dict) else "raw"
-        model = DenseNet121Head(num_classes=len(classes), dropout=0.20).to(self.device)
-        sd = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
-        model.load_state_dict(sd, strict=True)
-        model.eval()
-        return model, classes, preproc
-
-    def predict_modality(self, pil_img: Image.Image, dicom_hint: str | None = None) -> tuple[str, float, str]:
-        if self.router_model is not None:
-            if self.router_preprocessing == "brain_roi_p1_p99":
-                roi_rgb, _ = preprocess_brain_mri_roi(pil_img, target_size=256)
-                target_pil = Image.fromarray(roi_rgb)
-            else:
-                target_pil = pil_img
-
-            if self.backend == "onnx":
-                x_np = preprocess_pil_to_nchw(target_pil)
-                x_flip = np.ascontiguousarray(x_np[:, :, :, ::-1])
-                l1 = self._run_onnx("router", self.router_model, x_np)[0]
-                l2 = self._run_onnx("router", self.router_model, x_flip)[0]
-                probs = (0.5 * (_softmax_np(l1) + _softmax_np(l2)))[0]
-            else:
-                x = EVAL_TRANSFORM(target_pil).unsqueeze(0).to(self.device)
-                with torch.no_grad():
-                    p1 = torch.softmax(self.router_model(x), dim=1)
-                    p2 = torch.softmax(self.router_model(torch.flip(x, dims=[3])), dim=1)
-                    probs = (0.5 * (p1 + p2)).float().cpu().numpy()[0]
-
-            idx = int(np.argmax(probs))
-            return self.router_classes[idx], float(probs[idx]), "Modality Router CNN"
-        if dicom_hint:
-            return dicom_hint, 1.0, "DICOM Modality Metadata"
-        return "CT", 0.5, "Default (Upload .dcm or select modality until Router model is added)"
-
     def analyze_upload(
         self,
         file_bytes: bytes,
         filename: str,
-        modality_override: str = "Auto",
+        modality_override: str = "CT",
     ) -> dict:
-        """Run full CareVision AI analysis (Modality -> Disease CNN -> Exact Grad-CAM)."""
+        """Run full CareVision AI analysis (Selected Modality -> Disease CNN -> Exact Grad-CAM)."""
         is_dcm = filename.lower().endswith(".dcm")
         dicom_hint = None
 
         if is_dcm:
             rgb_256, display_gray, dicom_hint = dicom_bytes_to_3window_rgb(file_bytes)
             pil_img = Image.fromarray(rgb_256)
-            router_pil = Image.fromarray(rgb_256[:, :, 0]).convert("RGB")
         else:
             pil_raw = Image.open(BytesIO(file_bytes)).convert("RGB")
             pil_img = pil_raw.resize((256, 256), Image.Resampling.LANCZOS)
-            router_pil = pil_raw
             display_gray = np.asarray(pil_raw.resize((224, 224), Image.Resampling.LANCZOS).convert("L"))
 
         if modality_override in ("CT", "MRI"):
             modality, mod_conf, mod_src = modality_override, 1.0, "Manual Selection"
+        elif dicom_hint:
+            modality, mod_conf, mod_src = dicom_hint, 1.0, "DICOM Modality Metadata"
         else:
-            modality, mod_conf, mod_src = self.predict_modality(router_pil, dicom_hint=dicom_hint)
+            modality, mod_conf, mod_src = ("CT" if is_dcm else "MRI"), 1.0, "File Format Default"
 
         # --- Branch A: Head CT -> Hemorrhage DenseNet121 ---
         if modality == "CT":

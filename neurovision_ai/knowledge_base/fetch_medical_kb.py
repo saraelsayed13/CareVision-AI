@@ -448,7 +448,7 @@ def write_system_guide() -> Path:
 ---
 
 ## Strict Role Separation (CNN vs. RAG)
-- The **CNN image analysis models** (Modality Router, RadImageNet DenseNet121 Brain Hemorrhage CT model, and Brain Tumor MRI model) are the **only** components that analyze brain scan images and produce predictions.
+- The **CNN image analysis models** (RadImageNet DenseNet121 Brain Hemorrhage CT model and Brain Tumor MRI model) are the **only** components that analyze brain scan images and produce predictions.
 - The **Neuro RAG Assistant** explains the CNN output using trusted medical literature (NIH MedlinePlus, NIH NINDS, NIH NCI, RSNA RadiologyInfo, NHS, WHO). It **never** invents, alters, or overrides a medical diagnosis.
 
 ## Understanding Confidence Scores

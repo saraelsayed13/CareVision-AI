@@ -857,7 +857,8 @@ def load_sample_demo_case() -> tuple[dict, str]:
         )
     if sample_path is None:
         return {"ready": False, "message": "No sample scan found in sample_scans/."}, "Sample scan"
-    return run_analysis(sample_path.read_bytes(), sample_path.name, "Auto"), sample_path.name
+    sample_mod = "CT" if sample_path.suffix.lower() == ".dcm" else "MRI"
+    return run_analysis(sample_path.read_bytes(), sample_path.name, sample_mod), sample_path.name
 
 
 def _img(a):
@@ -984,8 +985,7 @@ def render_results(scan: dict) -> None:
     modality = cnn.get("modality") or res.get("modality") or "Unknown"
     tumor_pos = modality == "MRI" and "no tumor" not in str(finding).lower()
     flagged = hem or tumor_pos
-    mconf = res.get("modality_confidence")
-    msub = f"{_pct(mconf):.0f}% detection confidence" if mconf is not None else ""
+    msub = str(res.get("modality_source") or "Selected modality")
 
     if scan.get("demo"):
         H(f'<div class="note">{svg("info", 18)}<span>Sample case: real unseen test scan analyzed live with the trained CNN and Grad-CAM.</span></div>')
@@ -1053,7 +1053,7 @@ def render_studio() -> None:
             up = st.file_uploader("Upload a scan (.dcm, .png, .jpg, .jpeg)", type=["dcm", "png", "jpg", "jpeg"],
                                   key=f"up_{st.session_state.uploader_n}")
         with right:
-            mod = st.segmented_control("Modality", ["Auto", "CT", "MRI"], default="Auto", key="modality") or "Auto"
+            mod = st.segmented_control("Modality", ["CT", "MRI"], default="CT", key="modality") or "CT"
             b1, b2 = st.columns(2, gap="small")
             analyze = b1.button("Analyze Scan", key="analyze", type="primary", disabled=up is None, width="stretch")
             demo = b2.button("Load Demo Case", key="demo", width="stretch")

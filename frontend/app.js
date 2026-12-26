@@ -18,7 +18,7 @@ const I18N = {
     hero_sub: "Explainable head CT and brain MRI screening paired seamlessly with evidence-based medical guidance in English and Arabic.",
     cta_studio: "Open Brain Scan Studio",
     cta_consult: "Start Medical Consultation",
-    pill_auto: "Automatic CT & MRI Recognition",
+    pill_auto: "Head CT & Brain MRI Screening",
     pill_visual: "Visual Region Highlights",
     pill_sources: "Verified Medical Sources",
     preview_scan_title: "Brain Scan Studio",
@@ -31,16 +31,15 @@ const I18N = {
     preview_b2: "Guidance strictly grounded in WHO, NHS, NIH, and RSNA references.",
     preview_b3: "Voice & text consultation with instant emergency safety alerts.",
     disclaimer: "Educational screening and clinical support tool only. Not a certified medical device and does not replace evaluation by a qualified physician.",
-    step_1: "Scan Detection",
+    step_1: "Scan Type",
     step_2: "Clinical Screening",
     step_3: "Visual Highlight & Care Notes",
     btn_upload: "Upload Scan",
     btn_clear: "Clear",
     no_file: "No scan loaded",
     try_sample: "Try Sample Scan...",
-    mod_auto: "Auto",
     drop_title: "Drop a brain scan here or click to browse",
-    drop_sub: "Supports Head CT DICOM (.dcm) and Brain MRI or CT images (.png, .jpg). Modality is detected automatically.",
+    drop_sub: "Supports Head CT DICOM (.dcm) and Brain MRI or CT images (.png, .jpg). Select CT or MRI above before uploading.",
     lbl_original: "Original Scan",
     lbl_highlight: "Attention Map Overlay",
     cm_split: "Split Wipe",
@@ -95,7 +94,7 @@ const I18N = {
     hero_sub: "فحص مبدئي قابل للتفسير لأشعة المخ المقطعية والرنين المغناطيسي مع مساعد طبي ثنائي اللغة يعتمد على المصادر الرسمية.",
     cta_studio: "افتح استوديو أشعة المخ",
     cta_consult: "ابدأ استشارة طبية",
-    pill_auto: "تعرّف تلقائي على CT و MRI",
+    pill_auto: "فحص الأشعة المقطعية والرنين المغناطيسي",
     pill_visual: "خرائط تركيز بصري واضحة",
     pill_sources: "مصادر طبية رسمية وموثّقة",
     preview_scan_title: "استوديو أشعة المخ",
@@ -108,16 +107,15 @@ const I18N = {
     preview_b2: "إجابات موثّقة حصريًا من منظمة الصحة العالمية و NHS و NIH و RSNA.",
     preview_b3: "استشارات بالكتابة أو الصوت مع تنبيهات فورية للحالات الطارئة.",
     disclaimer: "أداة فحص مبدئي وتوعية طبية فقط، وليست جهازًا طبيًا معتمدًا ولا تغني عن استشارة الطبيب المختص.",
-    step_1: "التعرف على نوع الأشعة",
+    step_1: "اختيار نوع الأشعة",
     step_2: "الفحص المبدئي",
     step_3: "التركيز البصري والإرشاد الطبي",
     btn_upload: "رفع أشعة",
     btn_clear: "مسح",
     no_file: "لا توجد أشعة محمّلة",
     try_sample: "جرّب عينة أشعة...",
-    mod_auto: "تلقائي",
     drop_title: "اسحب صورة الأشعة هنا أو اضغط للاختيار",
-    drop_sub: "يدعم ملفات الأشعة المقطعية (.dcm) وصور الرنين والمقطعية (.png, .jpg) مع التعرّف التلقائي على النوع.",
+    drop_sub: "يدعم ملفات الأشعة المقطعية (.dcm) وصور الرنين والمقطعية (.png, .jpg). اختر CT أو MRI بالأعلى قبل الرفع.",
     lbl_original: "الأشعة الأصلية",
     lbl_highlight: "خريطة التركيز البصري",
     cm_split: "مقارنة سحب",
@@ -212,7 +210,7 @@ const state = {
   lang: "en",
   theme: "light",
   view: "landing",
-  modality: "Auto",
+  modality: "CT",
   samples: [],
   scan: null, // { name, res, origImg, heatImg }
   cinemaMode: "split", // split | overlay | sbs | original
@@ -498,6 +496,13 @@ async function analyzeFile(file) {
 
 async function runSampleScan(sampleId, displayName) {
   if (!sampleId) return;
+  const sampleItem = state.samples.find((s) => s.id === sampleId);
+  if (sampleItem && sampleItem.modality) {
+    state.modality = sampleItem.modality;
+    document.querySelectorAll("#modalityGroup .seg-btn").forEach((x) => {
+      x.classList.toggle("active", x.dataset.mod === state.modality);
+    });
+  }
   $("scanErrorBanner").classList.add("hidden");
   setCinemaLoading(true);
   try {
@@ -649,7 +654,7 @@ function updatePipelineBar() {
   const flagged = Boolean(cnn.hemorrhage_detected) || (res.modality === "MRI" && !String(cnn.condition || "").toLowerCase().includes("no tumor"));
 
   s1.classList.add("done");
-  s1.textContent = `1. ${modLabel} (${Math.round((res.modality_confidence || 1) * 100)}%)`;
+  s1.textContent = `1. ${modLabel}`;
 
   s2.classList.add(flagged ? "alert" : "done");
   s2.textContent = `2. ${cnn.condition || t("step_2")}`;
@@ -690,8 +695,8 @@ function renderScanDiagnostics() {
 
   $("modalityMetaText").textContent =
     modality === "CT"
-      ? `${state.lang === "ar" ? "أشعة مقطعية على المخ" : "Head CT Screening"} · ${Math.round((res.modality_confidence || 1) * 100)}%`
-      : `${state.lang === "ar" ? "رنين مغناطيسي على المخ" : "Brain MRI Screening"} · ${Math.round((res.modality_confidence || 1) * 100)}%`;
+      ? (state.lang === "ar" ? "أشعة مقطعية على المخ" : "Head CT Screening")
+      : (state.lang === "ar" ? "رنين مغناطيسي على المخ" : "Brain MRI Screening");
 
   // Urgent Banner
   const urg = $("scanUrgentBanner");

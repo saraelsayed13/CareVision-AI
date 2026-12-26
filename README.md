@@ -30,9 +30,8 @@ Explainable brain CT/MRI screening paired with a bilingual Arabic/English medica
 flowchart LR
     U[User: Brain Scan / Text / Voice] --> UI[Web Frontend & FastAPI]
     UI -->|Medical Consultation| G[General Hybrid RAG<br/>Qdrant + BM25 RRF]
-    UI -->|Brain Scan Studio| R[CT vs MRI Modality Router<br/>DenseNet121 + Flip TTA]
-    R -->|Head CT| CT[Hemorrhage Screening CNN<br/>3-Window HU + Grad-CAM]
-    R -->|Brain MRI| MRI[Brain Tumor CNN<br/>ROI Norm + Grad-CAM]
+    UI -->|Head CT| CT[Hemorrhage Screening CNN<br/>3-Window HU + Grad-CAM]
+    UI -->|Brain MRI| MRI[Brain Tumor CNN<br/>ROI Norm + Grad-CAM]
     CT -->|Read-Only JSON| N[Neurology Hybrid RAG<br/>Scan-Aware Explanation]
     MRI -->|Read-Only JSON| N
     G --> C[Grounded Bilingual Answer + Official Citations]
@@ -43,10 +42,9 @@ flowchart LR
 
 ### 1. Computer Vision & Explainability (`neurovision_ai/vision/`)
 
-- **CT vs. MRI Modality Router (`router_ct_mri`):** Unified anti-shortcut Brain ROI preprocessing (`brain_roi_p1_p99`) applied identically to CT Brain Window grayscale and Brain MRI scans, trained with DenseNet121 + horizontal Flip TTA on patient-level and perceptual dHash leak-free splits for automatic `.dcm`, `.png`, and `.jpg` routing.
 - **Head CT Intracranial Hemorrhage Screening (`rsna_hemorrhage_densenet121`):** Raw DICOM Hounsfield Unit (HU) calibration with RSNA 12-bit encoding fix, 3-channel neuroradiology windowing (`Brain: 40/80`, `Subdural: 80/200`, `Bone: 600/2800`), patient-level zero-leakage splits, multi-label DenseNet121 (`any` + 5 subtypes: Epidural, Intraparenchymal, Intraventricular, Subarachnoid, Subdural), validation-tuned per-class thresholds, Flip TTA, and exact Grad-CAM.
 - **Brain MRI Tumor Classification (`mri_brain_tumor_densenet121`):** SHA-256 + perceptual dHash deduplicated leak-free splits, automatic Brain ROI contour cropping, 1st-99th percentile intensity standardization, domain-generalization augmentations, 4-class DenseNet121 (`Glioma`, `Meningioma`, `Pituitary`, `No Tumor`) with Flip TTA and exact Grad-CAM.
-- **Low-Memory ONNX Runtime Engine (`export_onnx.py`, `inference.py`):** Exports all three DenseNet121 models to ONNX with algebraically exact Grad-CAM embedded in a single forward pass (`<= 1.85e-6` parity with PyTorch), cutting production RAM from `~1.15 GB` to `~280 MB` without sacrificing accuracy.
+- **Low-Memory ONNX Runtime Engine (`export_onnx.py`, `inference.py`):** Exports both DenseNet121 models to ONNX with algebraically exact Grad-CAM embedded in a single forward pass (`<= 1.85e-6` parity with PyTorch), cutting production RAM from `~1.15 GB` to `~280 MB` without sacrificing accuracy.
 
 ### 2. Bilingual Hybrid Medical RAG & Voice (`neurovision_ai/rag/`)
 
@@ -58,7 +56,7 @@ flowchart LR
 
 ### 3. Web Interface & FastAPI Backend (`frontend/`, `neurovision_ai/backend/`)
 
-- **Brain Scan Studio (`frontend/`):** Drag-and-drop scan upload (`.dcm`, `.png`, `.jpg`), curated unseen CT/MRI sample picker, automatic modality detection, interactive before/after split wipe curtain, live attention-map opacity slider, side-by-side comparison, zoom controls, radial confidence gauge, and one-click **Clinical PDF Report** export.
+- **Brain Scan Studio (`frontend/`):** Drag-and-drop scan upload (`.dcm`, `.png`, `.jpg`), curated unseen CT/MRI sample picker, Head CT / Brain MRI modality selector, interactive before/after split wipe curtain, live attention-map opacity slider, side-by-side comparison, zoom controls, radial confidence gauge, and one-click **Clinical PDF Report** export.
 - **Medical Consultation & Adaptive UX:** Dedicated General Medical Consultation workspace and scan-linked Neurology Assistant with voice input, clickable verified citations, private per-browser history (`localStorage`), one-click **Light / Dark mode**, and full **English (LTR) / Arabic (RTL)** support with zero frontend build dependencies.
 - **Decoupled FastAPI REST API (`backend/api.py`):** Serves `/health`, `/api/v1/samples`, `/api/v1/samples/{id}/analyze`, `/api/v1/scan/analyze`, `/api/v1/chat`, `/api/v1/dialogue/step`, `/api/v1/voice/transcribe`, and interactive Swagger documentation at `/docs`.
 
@@ -66,16 +64,9 @@ flowchart LR
 
 | Module | Unseen Leak-Free Test Set | Key Metrics |
 | :--- | :--- | :--- |
-| **CT vs. MRI Modality Router** | 898 scans (patient + dHash split) | `99.44%` Accuracy, `99.98%` ROC-AUC, `100%` CT Recall |
 | **Head CT Hemorrhage CNN** | 25,647 slices (zero patient leakage) | `95.22%` Binary Acc, `97.10%` Binary AUC, `96.86%` Mean AUC |
 | **Brain MRI Tumor CNN** | 1,445 scans (SHA-256 + dHash split) | `94.95%` Accuracy, `98.95%` Macro ROC-AUC, `94.81%` Macro-F1 |
 | **Bilingual Hybrid Medical RAG** | English & Arabic evaluation suite | `1.000` Recall@5, `1.000` MRR, `100%` OOD Rejection |
-
-### CT vs. MRI Modality Router
-
-<p align="center">
-  <img src="neurovision_ai/evaluation/ct_mri_router/02_router_test_confusion_and_roc.png" width="88%" alt="CT vs MRI Router Confusion Matrix and ROC Curve" />
-</p>
 
 ### Head CT Hemorrhage & Grad-CAM
 
@@ -108,7 +99,6 @@ CareVision-AI/
 │   ├── app.js
 │   └── config.js
 ├── notebooks/
-│   ├── ct_mri_router_densenet121.ipynb        # CT vs. MRI Modality Router training & eval
 │   ├── rsna_hemorrhage_densenet121.ipynb      # Head CT Hemorrhage training & eval
 │   └── mri_brain_tumor_densenet121.ipynb      # Brain MRI Tumor training & eval
 └── neurovision_ai/
@@ -142,7 +132,7 @@ uvicorn backend.api:app --host 127.0.0.1 --port 8000
 ```
 
 Open `http://127.0.0.1:8000` (Swagger API docs at `http://127.0.0.1:8000/docs`).
-Place trained checkpoints (`router_ct_mri.pt`, `best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`) in `neurovision_ai/models/`, or export lightweight ONNX weights with `python vision/export_onnx.py`.
+Place trained checkpoints (`best_radimagenet_densenet121.pt`, `best_radimagenet_densenet121_mri.pt`) in `neurovision_ai/models/`, or export lightweight ONNX weights with `python vision/export_onnx.py`.
 
 ### Docker (Lightweight ONNX Production Build)
 

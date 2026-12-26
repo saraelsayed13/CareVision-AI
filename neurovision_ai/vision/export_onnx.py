@@ -1,9 +1,8 @@
 """
 CareVision AI - PyTorch to ONNX Exporter with Embedded Exact DenseNet121 CAM.
 
-Exports the 3 trained DenseNet121 checkpoints into lightweight ONNX models so
+Exports the 2 trained DenseNet121 checkpoints into lightweight ONNX models so
 production inference can run via `onnxruntime` without PyTorch (~4x lower RAM):
-  - router_ct_mri.onnx               -> outputs: logits [B, 2]
   - hemorrhage_ct_densenet121.onnx   -> outputs: logits [B, 6], cams [B, 6, 7, 7]
   - tumor_mri_densenet121.onnx       -> outputs: logits [B, 4], cams [B, 4, 7, 7]
 
@@ -35,7 +34,6 @@ import torch.nn.functional as F
 
 from vision.inference import (
     DEFAULT_HEMORRHAGE_THRESHOLDS,
-    DEFAULT_ROUTER_CLASSES,
     DEFAULT_TUMOR_CLASSES,
     DenseNet121Head,
     DenseNetGradCAM,
@@ -146,28 +144,7 @@ def _export_single(
 
 
 def export_all(models_dir: Path = MODELS_DIR) -> None:
-    # 1. Modality Router (CT vs MRI)
-    router_pt = models_dir / "router_ct_mri.pt"
-    if router_pt.exists():
-        ckpt = torch.load(router_pt, map_location="cpu", weights_only=False)
-        classes = ckpt.get("class_names", DEFAULT_ROUTER_CLASSES) if isinstance(ckpt, dict) else DEFAULT_ROUTER_CLASSES
-        preproc = ckpt.get("preprocessing", "brain_roi_p1_p99") if isinstance(ckpt, dict) else "brain_roi_p1_p99"
-        _export_single(
-            name="Modality Router",
-            pt_path=router_pt,
-            onnx_path=models_dir / "router_ct_mri.onnx",
-            meta_path=models_dir / "router_ct_mri.meta.json",
-            num_classes=len(classes),
-            dropout=0.20,
-            include_cam=False,
-            meta={
-                "class_names": classes,
-                "preprocessing": preproc,
-                "weight_source": ckpt.get("weight_source", "DenseNet121") if isinstance(ckpt, dict) else "DenseNet121",
-            },
-        )
-
-    # 2. Head CT Hemorrhage (Binary + 5 Subtypes)
+    # 1. Head CT Hemorrhage (Binary + 5 Subtypes)
     hem_pt = models_dir / "best_radimagenet_densenet121.pt"
     if hem_pt.exists():
         ckpt = torch.load(hem_pt, map_location="cpu", weights_only=False)
@@ -191,7 +168,7 @@ def export_all(models_dir: Path = MODELS_DIR) -> None:
             },
         )
 
-    # 3. Brain MRI Tumor (4 Classes)
+    # 2. Brain MRI Tumor (4 Classes)
     mri_pt = models_dir / "best_radimagenet_densenet121_mri.pt"
     if mri_pt.exists():
         ckpt = torch.load(mri_pt, map_location="cpu", weights_only=False)
