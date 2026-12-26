@@ -1802,6 +1802,265 @@ html[data-theme="dark"] .book-dock-dot {
   .consult-starters-grid { grid-template-columns: 1fr; }
 }
 
+/* ============================================================================
+   Modern glass polish & motion pass
+   ============================================================================ */
+:root {
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --shadow-md: 0 16px 42px rgba(27, 59, 57, 0.08);
+  --shadow-lg: 0 30px 80px rgba(27, 59, 57, 0.14);
+}
+
+html[data-theme="dark"] {
+  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 34px 86px rgba(0, 0, 0, 0.56);
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(14, 98, 91, 0.055), transparent 24rem),
+    radial-gradient(circle at 88% 70%, rgba(45, 212, 191, 0.045), transparent 22rem),
+    var(--bg);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: radial-gradient(rgba(14, 98, 91, 0.28) 0.55px, transparent 0.55px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to bottom, black, transparent 74%);
+}
+
+html[data-theme="dark"] body::after {
+  opacity: 0.08;
+  background-image: radial-gradient(rgba(94, 234, 212, 0.38) 0.55px, transparent 0.55px);
+}
+
+.topbar-wrap {
+  padding: 12px 20px 6px;
+}
+
+.topbar {
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 14px 38px rgba(24, 59, 57, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+html[data-theme="dark"] .topbar {
+  background: rgba(9, 16, 22, 0.72);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.brand-mark {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 8px 22px rgba(14, 98, 91, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.nav-pills {
+  background: rgba(240, 244, 242, 0.82);
+  backdrop-filter: blur(10px);
+}
+
+html[data-theme="dark"] .nav-pills {
+  background: rgba(22, 33, 43, 0.68);
+}
+
+.nav-pill {
+  position: relative;
+  transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.nav-pill.active {
+  box-shadow: 0 5px 16px rgba(27, 59, 57, 0.08);
+}
+
+.icon-pill,
+.btn-secondary,
+.sample-select,
+.composer {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.btn-primary,
+.send-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 24px var(--teal-glow);
+}
+
+.btn-primary::after,
+.send-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.22) 48%, transparent 72%);
+  transform: translateX(-120%);
+  transition: transform 480ms ease;
+}
+
+.btn-primary:hover::after,
+.send-btn:hover::after {
+  transform: translateX(120%);
+}
+
+.landing {
+  padding-top: 54px;
+}
+
+.eyebrow-pill {
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  border-color: var(--border);
+  box-shadow: 0 8px 24px rgba(27, 59, 57, 0.06);
+}
+
+.pulse-dot {
+  animation: statusPulse 2.2s ease-out infinite;
+}
+
+@keyframes statusPulse {
+  0% { box-shadow: 0 0 0 0 var(--teal-glow); }
+  65% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.hero-title {
+  text-wrap: balance;
+  background: linear-gradient(135deg, var(--ink) 20%, var(--teal) 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-sub {
+  text-wrap: balance;
+}
+
+.showcase-frame {
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 76% 16%, rgba(45, 212, 191, 0.09), transparent 18rem),
+    linear-gradient(155deg, rgba(13, 24, 31, 0.98), rgba(6, 10, 14, 0.99));
+  box-shadow: 0 38px 90px rgba(10, 30, 32, 0.22), 0 0 0 1px rgba(45, 212, 191, 0.08);
+}
+
+.showcase-pane {
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(12px);
+  border-radius: 18px;
+  transition: transform 220ms ease, border-color 220ms ease;
+}
+
+.showcase-pane:hover {
+  transform: translateY(-3px);
+  border-color: rgba(94, 234, 212, 0.18);
+}
+
+.float-pill {
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(20, 58, 55, 0.12);
+}
+
+html[data-theme="dark"] .float-pill {
+  background: rgba(13, 21, 28, 0.82);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+.panel-card,
+.pipeline-bar,
+.consult-sidebar,
+.modal-card {
+  background: var(--surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-md);
+}
+
+.bento-card,
+.studio-toolbar,
+.scan-link-bar,
+.composer {
+  border-radius: var(--radius-md);
+}
+
+.cinema-box {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025), 0 18px 44px rgba(0, 0, 0, 0.16);
+}
+
+.cinema-controls {
+  background: rgba(13, 21, 28, 0.82);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.chat-messages {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.msg-bubble {
+  box-shadow: 0 4px 14px rgba(21, 54, 52, 0.04);
+}
+
+.msg.user .msg-bubble {
+  box-shadow: 0 8px 20px var(--teal-glow);
+}
+
+.starter-chip,
+.history-item,
+.c-mode-btn,
+.icon-pill,
+.nav-pill,
+.btn-secondary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.starter-chip:active,
+.history-item:active,
+.icon-pill:active,
+.btn-secondary:active {
+  transform: scale(0.985);
+}
+
+.landing-enter {
+  animation: viewEnter 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @media print {
   body { background: #ffffff !important; color: #000000 !important; }
   body::before, .topbar-wrap, .studio-toolbar, .cinema-controls, .diag-actions, .chat-panel, .pipeline-bar {

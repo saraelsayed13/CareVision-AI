@@ -364,6 +364,10 @@ function setView(view) {
   ["landing", "studio", "consult"].forEach((v) => {
     $(`view-${v}`).classList.toggle("hidden", v !== view);
   });
+  const activeView = $(`view-${view}`);
+  activeView.classList.remove("landing-enter");
+  void activeView.offsetWidth;
+  activeView.classList.add("landing-enter");
   document.querySelectorAll(".nav-pill").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === view);
   });
