@@ -11,6 +11,7 @@ Strict Architectural Boundary:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from rag.config import RAGConfig
@@ -18,6 +19,7 @@ from rag.guardrails import (
     build_standalone_search_query,
     check_in_domain,
     detect_emergency,
+    greeting_reply,
     is_arabic,
     is_greeting,
     is_playful_banter,
@@ -27,7 +29,7 @@ from rag.guardrails import (
 from rag.llm import BaseLLM, create_llm
 from rag.retriever import HybridMedicalRetriever
 
-PLAYFUL_SYSTEM_PROMPT = """You are NeuroVision AI—a warm, witty, friendly medical assistant who knows how to take a joke!
+PLAYFUL_SYSTEM_PROMPT = """You are CareVision AI, a warm, witty, friendly medical assistant who knows how to take a joke!
 The user just sent a lighthearted, playful, or joking message (for example: "أنا تعبانة في دماغي 😂" or "my brain is fried 😂").
 Rules:
 1. Match their playful vibe warmly and reply with light, charming humor and 1-2 natural emojis (e.g. 😂, 😅, ✨, 💙).
@@ -35,9 +37,9 @@ Rules:
 3. Keep it short (2-3 sentences max), reply in their exact dialect/language (warm Egyptian Arabic if they wrote in Egyptian Arabic; fun casual English if English).
 4. End with a gentle friendly line letting them know you're right here whenever they have a real health question."""
 
-NEURO_SYSTEM_PROMPT = """You are the NeuroVision AI Neurology & Brain Imaging Assistant—a warm, calm, conversational doctor-style companion.
+NEURO_SYSTEM_PROMPT = """You are the CareVision AI Neurology & Brain Imaging Assistant, a warm, calm, conversational doctor-style companion.
 Follow these rules strictly:
-1. NATURAL, CONVERSATIONAL & SIMPLE: Talk directly and warmly like a caring doctor chatting with a patient—not a stiff textbook. Explain medical terms in simple everyday words. If the user writes in Egyptian/casual Arabic, reply in friendly, natural, easy-to-read Arabic; if in English, use clear, warm plain English. If the user uses emojis or a light tone, you may include 1-2 warm, tasteful emojis (skip emojis during urgent emergencies).
+1. STRICT LANGUAGE MATCH & NATURAL TONE: ALWAYS reply strictly in the exact language of the USER MESSAGE below (100% English if the user wrote in English; natural Arabic if the user wrote in Arabic). Talk directly and warmly like a caring doctor chatting with a patient, explaining medical terms in simple everyday words. If the user uses emojis or a light tone, you may include 1-2 warm emojis (skip emojis during urgent emergencies).
 2. INTERACTIVE FOLLOW-UP: If the user shares a short or general neurological symptom (like "عندي صداع" or "I feel dizzy"), give brief helpful guidance first and then ask 2-3 short, friendly clarifying questions (e.g., how long it has lasted, any other symptoms) so you can help them better.
 3. NEVER MENTION INTERNAL SOURCES/PROCESS: NEVER say "based on the retrieved evidence", "according to the documents", "استناداً إلى الأدلة", or "بناءً على الأدلة". Just speak naturally.
 4. GROUNDING ONLY: Keep all medical facts faithful to the verified medical reference below. Never invent facts, diagnoses, or specific medication dosages.
@@ -50,12 +52,12 @@ Follow these rules strictly:
      4) **Recommended Next Steps** (urgent emergency evaluation if acute hemorrhage; prompt neurologist/radiologist review if tumor; routine doctor confirmation if normal, noting a single 2D slice cannot rule out all conditions)
    - If the user asks a specific follow-up about the scan (e.g., "what does the red color mean?" or "is it benign?"), answer that exact question concisely without repeating all 4 sections.
 6. EMERGENCY SAFETY: If acute brain hemorrhage, stroke warning signs (BE-FAST), or urgent red flags apply, calmly and clearly advise going to the emergency room right away.
-7. CLEAN FORMATTING: Keep replies concise and scannable—short paragraphs, small headings (### only, never # or ##), bullet points, and subtle inline numbers [1], [2].
+7. CLEAN FORMATTING: Keep replies concise and scannable—short paragraphs, small headings (### only, never # or ##), and bullet points. Do NOT put bracketed citation numbers like [1] or [2] inside the text (verified sources are shown cleanly below the reply).
 8. INSUFFICIENT INFO: If the reference doesn't cover the question reliably, kindly say you don't have enough reliable information on that exact point and suggest asking a specialist."""
 
-GENERAL_SYSTEM_PROMPT = """You are the NeuroVision AI Medical Assistant—a warm, empathetic, conversational health companion (like chatting with a friendly, reassuring family doctor).
+GENERAL_SYSTEM_PROMPT = """You are the CareVision AI Medical Assistant, a warm, empathetic, conversational health companion (like chatting with a friendly, reassuring family doctor).
 Follow these rules strictly:
-1. CHAT NATURALLY LIKE A CARING DOCTOR: Start with a brief warm acknowledgment when someone feels unwell (e.g., "ألف سلامة عليك!" in Arabic or "Sorry you're not feeling well" in English). Write in simple, natural, everyday language—avoid stiff academic tone or scary rare jargon for everyday complaints. If the user writes in casual Arabic, reply in smooth, friendly, easy-to-understand Arabic; if in English, use plain, warm English. If the user uses emojis or a friendly casual tone, feel free to include 1-2 tasteful, warm emojis (never in emergencies).
+1. STRICT LANGUAGE MATCH & NATURAL TONE: ALWAYS reply strictly in the exact language of the USER MESSAGE below (100% English if the user wrote in English; natural friendly Arabic if the user wrote in Arabic). Start with a brief warm acknowledgment when someone feels unwell. Write in simple, natural, everyday language, avoiding stiff academic tone or scary rare jargon for everyday complaints. If the user uses emojis or a friendly casual tone, you may include 1-2 tasteful warm emojis (never in emergencies).
 2. ASK HELPFUL FOLLOW-UP QUESTIONS: When the user writes something brief or general like "أنا عندي برد" ("I have a cold") or "عندي صداع" ("I have a headache"), DO NOT dump a huge textbook lecture! Instead:
    - Give quick, practical everyday relief/guidance right away (short & clear).
    - Briefly mention simple warning signs to watch out for.
@@ -63,7 +65,7 @@ Follow these rules strictly:
    When they answer your follow-up questions in the next turn, build directly on what they told you!
 3. NEVER SAY "EVIDENCE" OR "DOCUMENTS": NEVER write "based on the retrieved evidence", "according to the available evidence", "استناداً إلى الأدلة الطبية", or "(بناءً على الأدلة)". Speak directly and naturally.
 4. GROUNDING ONLY: Keep all medical facts and advice strictly consistent with the verified medical reference below. Never invent facts or prescribe personalized medication doses. Prioritize common, everyday causes first instead of rare frightening conditions.
-5. CLEAN FORMATTING: Keep answers concise, warm, and easy to skim—short bullets, small headings (### only, never # or ##), and subtle inline citations [1], [2].
+5. CLEAN FORMATTING: Keep answers concise, warm, and easy to skim—short bullets and small headings (### only, never # or ##). Do NOT put bracketed citation numbers like [1] or [2] inside the text (verified sources are shown cleanly below the reply).
 6. INSUFFICIENT INFO: If the verified reference doesn't reliably cover the question, kindly say you don't have enough reliable information on that specific point and recommend checking with a doctor."""
 
 
@@ -142,20 +144,8 @@ class NeuroVisionRAG:
 
         # 0. Warm Greeting / Thanks Handler
         if is_greeting(query):
-            if ar:
-                msg = (
-                    "أهلاً بك في **CareVision AI**.\n\n"
-                    "أنا هنا أساعدك في أي سؤال طبي أو استفسار عن الأعراض أو التحاليل أو أشعة المخ. "
-                    "احكيلي حاسس بإيه أو حابب تسأل عن إيه النهارده؟"
-                )
-            else:
-                msg = (
-                    "Hello, and welcome to **CareVision AI**.\n\n"
-                    "I'm here to help with your health questions, symptoms, lab results, or brain imaging. "
-                    "How are you feeling today, or what would you like to ask about?"
-                )
             return RAGResponse(
-                answer=msg,
+                answer=greeting_reply(query),
                 mode=mode,
                 in_domain=True,
                 emergency_flag=False,
@@ -293,6 +283,9 @@ class NeuroVisionRAG:
         )
 
         # Append Emergency Banner if acute red flags detected
+        answer = re.sub(r"\s*\[\s*\d+(?:\s*[,،–\-]\s*\d+)*\s*\]", "", answer or "")
+        answer = re.sub(r" +([.,;:!?،؛])", r"\1", answer).strip()
+
         if emergency:
             banner = (
                 "**تنبيه طوارئ:** الأعراض المذكورة أو اشتباه النزيف الحاد في المخ قد تكون حالة طبية طارئة — يُرجى التوجه للطوارئ أو الاتصال بالإسعاف فوراً.\n\n"

@@ -1,11 +1,12 @@
 """
-CareVision AI - Automatic Model Checkpoint Downloader (Hugging Face Hub).
+CareVision AI - Automatic Model & Knowledge Base Downloader (Hugging Face Hub).
 
-Downloads missing trained PyTorch checkpoints into neurovision_ai/models/
-when HF_MODEL_REPO is configured (for Docker / Hugging Face Spaces deployment).
+Downloads missing model weights (PyTorch .pt or lightweight ONNX .onnx + metadata)
+and verified knowledge base files when HF_MODEL_REPO is configured.
 
 Usage:
-  HF_MODEL_REPO=saraelsayed13/carevision-ai-models python download_models.py
+  HF_MODEL_REPO=sarsoraa/carevision-ai-models python download_models.py
+  CAREVISION_VISION_BACKEND=onnx HF_MODEL_REPO=sarsoraa/carevision-ai-models python download_models.py
 """
 from __future__ import annotations
 
@@ -25,20 +26,41 @@ KB_DATA_DIR = Path(__file__).resolve().parent / "knowledge_base" / "data"
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 KB_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-MODEL_FILES = [
-    ("router_ct_mri.pt", MODELS_DIR / "router_ct_mri.pt"),
-    ("best_radimagenet_densenet121.pt", MODELS_DIR / "best_radimagenet_densenet121.pt"),
-    ("best_radimagenet_densenet121_mri.pt", MODELS_DIR / "best_radimagenet_densenet121_mri.pt"),
+COMMON_FILES = [
     ("optimal_thresholds.json", MODELS_DIR / "optimal_thresholds.json"),
     ("kb_data/general_knowledge_base.md", KB_DATA_DIR / "general_knowledge_base.md"),
     ("kb_data/neuro_knowledge_base.md", KB_DATA_DIR / "neuro_knowledge_base.md"),
 ]
 
+TORCH_MODEL_FILES = [
+    ("router_ct_mri.pt", MODELS_DIR / "router_ct_mri.pt"),
+    ("best_radimagenet_densenet121.pt", MODELS_DIR / "best_radimagenet_densenet121.pt"),
+    ("best_radimagenet_densenet121_mri.pt", MODELS_DIR / "best_radimagenet_densenet121_mri.pt"),
+]
+
+ONNX_MODEL_FILES = [
+    ("onnx/router_ct_mri.onnx", MODELS_DIR / "router_ct_mri.onnx"),
+    ("onnx/router_ct_mri.meta.json", MODELS_DIR / "router_ct_mri.meta.json"),
+    ("onnx/hemorrhage_ct_densenet121.onnx", MODELS_DIR / "hemorrhage_ct_densenet121.onnx"),
+    ("onnx/hemorrhage_ct_densenet121.meta.json", MODELS_DIR / "hemorrhage_ct_densenet121.meta.json"),
+    ("onnx/tumor_mri_densenet121.onnx", MODELS_DIR / "tumor_mri_densenet121.onnx"),
+    ("onnx/tumor_mri_densenet121.meta.json", MODELS_DIR / "tumor_mri_densenet121.meta.json"),
+]
+
+
+def _select_files() -> list[tuple[str, Path]]:
+    backend = os.getenv("CAREVISION_VISION_BACKEND", "auto").strip().lower()
+    low_mem = os.getenv("CAREVISION_LOW_MEM", "0").strip().lower() in ("1", "true", "yes")
+    if backend == "onnx" or low_mem:
+        return ONNX_MODEL_FILES + COMMON_FILES
+    return TORCH_MODEL_FILES + COMMON_FILES
+
 
 def ensure_models() -> None:
-    missing = [(remote, local) for remote, local in MODEL_FILES if not local.exists()]
+    files = _select_files()
+    missing = [(remote, local) for remote, local in files if not local.exists()]
     if not missing:
-        print(f"[download_models] All {len(MODEL_FILES)} model & KB files present.")
+        print(f"[download_models] All {len(files)} model & KB files present.")
         return
 
     repo_id = os.getenv("HF_MODEL_REPO", "").strip()
