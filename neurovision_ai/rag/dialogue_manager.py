@@ -250,130 +250,84 @@ def _match_from_map(low: str, mapping: dict[str, list[str]]) -> str | None:
 
 
 def _extract_time_slot(text: str) -> dict[str, Any] | None:
-    """Parse time expressions with operators (after / before / at) into minutes & HH:MM."""
+    """Extract time constraint (after / before / at) into minutes & HH:MM."""
     low = text.lower()
-    pattern = re.compile(
-        r"(?:(?P<op_en>after|before|at|around|from)|(?P<op_ar>بعد|قبل|الساعة|الساعه))?"
-        r"\s*(?:الساعة|الساعه)?\s*"
-        r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*"
-        r"(?P<suffix>am|pm|a\.m\.|p\.m\.|صباحا|صباحاً|مساء|مساءً|م|ص)?"
+    m = re.search(
+        r"(after|before|at|around|from|بعد|قبل|الساعة|الساعه)?\s*(?:الساعة|الساعه)?\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm|صباحا|صباحاً|مساء|مساءً)?",
+        low,
     )
+    if not m:
+        return None
 
-    for m in pattern.finditer(low):
-        hour_str = m.group("hour")
-        if not hour_str:
-            continue
-        hour = int(hour_str)
-        minute = int(m.group("minute") or 0)
-        suffix = (m.group("suffix") or "").strip()
-        if hour > 23 or minute > 59:
-            continue
+    op_raw, h_str, min_str, suffix = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
+    if not (op_raw or min_str or suffix):
+        return None  # Ignore plain numbers like "3 days"
+    if not suffix and not min_str and re.match(r"^\s*(?:days?|weeks?|months?|hours?|أيام|ايام|أسبوع|ساعات)", low[m.end():]):
+        return None  # Ignore durations like "after 3 days"
 
-        pre_ctx = low[max(0, m.start() - 14): m.start() + 14]
-        post_ctx = low[m.end(): min(len(low), m.end() + 14)]
+    hour, minute = int(h_str), int(min_str or 0)
+    if hour > 23 or minute > 59:
+        return None
 
-        explicit_clock = bool(
-            m.group("minute")
-            or suffix
-            or m.group("op_en")
-            or m.group("op_ar")
-            or re.search(r"الساعة|الساعه|\bo'clock\b", pre_ctx)
-        )
-        if not explicit_clock:
-            continue
-
-        # Skip durations like "3 days", "2 hours", "3 أيام" unless explicitly marked as clock time
-        if not suffix and not m.group("minute") and not re.search(r"الساعة|الساعه", pre_ctx):
-            if re.match(r"^\s*(?:day|days|week|weeks|month|months|year|years|hour|hours|min|mins|أيام|ايام|أسبوع|اسبوع|ساعات|ساعة|سنة)\b", post_ctx):
-                continue
-
-        # Determine operator from local context around this time match
-        local_ctx = low[max(0, m.start() - 16): m.end()]
+    # Determine comparison operator: after / before / at
+    if op_raw in ("after", "from", "بعد"):
+        op = "after"
+    elif op_raw in ("before", "قبل"):
+        op = "before"
+    else:
         op = "at"
-        if re.search(r"\b(after|from|starting|later than)\b|بعد", local_ctx):
-            op = "after"
-        elif re.search(r"\b(before|by|earlier than|until)\b|قبل", local_ctx):
-            op = "before"
 
-        if suffix in ("pm", "p.m.", "مساء", "مساءً", "م"):
-            if 1 <= hour <= 11:
-                hour += 12
-        elif suffix in ("am", "a.m.", "صباحا", "صباحاً", "ص"):
-            if hour == 12:
-                hour = 0
-        elif not suffix and 1 <= hour <= 7 and op in ("after", "at"):
-            hour += 12
+    # Convert 12-hour clock to 24-hour clock
+    if suffix in ("pm", "مساء", "مساءً") and 1 <= hour <= 11:
+        hour += 12
+    elif suffix in ("am", "صباحا", "صباحاً") and hour == 12:
+        hour = 0
+    elif not suffix and 1 <= hour <= 7 and op in ("after", "at"):
+        hour += 12  # Assume afternoon/evening for typical clinic hours (1..7)
 
-        total_min = hour * 60 + minute
-        hhmm = f"{hour:02d}:{minute:02d}"
-        return {"op": op, "minutes": total_min, "hhmm": hhmm, "label": f"{op} {hhmm}"}
-
-    return None
+    hhmm = f"{hour:02d}:{minute:02d}"
+    return {"op": op, "minutes": hour * 60 + minute, "hhmm": hhmm, "label": f"{op} {hhmm}"}
 
 
 def _extract_duration_slot(text: str, expecting_duration: bool = False) -> str | None:
+    """Extract symptom duration in English or Arabic (e.g., '3 days', 'يومين')."""
     low = text.lower().strip()
-    m_en = re.search(r"\b(\d+|a|an|one|two|three|four|five|six|seven)\s*(hour|hours|hr|hrs|day|days|week|weeks|month|months)\b", low)
+    m_en = re.search(r"\b(\d+|a|an|one|two|three|four|five)\s*(hours?|hrs?|days?|weeks?|months?)\b|today|yesterday", low)
     if m_en:
         return m_en.group(0)
-    if re.search(r"\b(since morning|since yesterday|today|all day|tonight)\b", low):
-        return re.search(r"\b(since morning|since yesterday|today|all day|tonight)\b", low).group(0)
 
-    # Remove clock expressions like "الساعة 6" and weekday phrases like "يوم الجمعة" before scanning durations
-    low_clean = re.sub(r"(?:بعد|قبل)?\s*(?:الساعة|الساعه)\s*\d{1,2}(?::\d{2})?", " ", low)
-    low_clean = re.sub(r"يوم\s+(?:السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|التلات|الأربعاء|الاربعاء|الخميس|الجمعة|الجمعه)", " ", low_clean)
-    m_ar = re.search(
-        r"(?:بقال[هوها]*\s+|منذ\s+|لمدة\s+|من\s+)?(\d+\s*(?:ساعة|ساعات|يوم|أيام|ايام|أسبوع|اسبوع|أسابيع|شهر|شهور)|ساعتين|يومين|أسبوعين|اسبوعين|من امبارح|من الصبح|النهاردة|(?<!ال)(?:بقال[هوها]*\s+|منذ\s+|لمدة\s+)(?:ساعة|يوم|أسبوع|اسبوع))",
-        low_clean,
-    )
+    m_ar = re.search(r"\d+\s*(?:ساعة|ساعات|يوم|أيام|ايام|أسبوع|اسبوع|شهر)|ساعتين|يومين|أسبوعين|اسبوعين|من امبارح|من الصبح|النهاردة", low)
     if m_ar:
-        return m_ar.group(1).strip()
+        return m_ar.group(0)
 
-    if expecting_duration and 1 <= len(low) <= 40:
-        return text.strip()
-    return None
+    return text.strip() if (expecting_duration and 1 <= len(low) <= 40) else None
 
 
 # --------------------------------------------------------------------------- #
-# 4. Frame Detection & Slot Extraction
+# 4. Frame Detection, Slot Extraction & Database Query
 # --------------------------------------------------------------------------- #
 def detect_frame(utterance: str, current_frame: str | None = None) -> str | None:
-    """
-    Detect which frame (`appointment_booking` or `symptom_triage`) the utterance belongs to.
-    If there is no clear frame clue, stay on `current_frame`.
-    """
+    """Score whether utterance belongs to appointment_booking or symptom_triage."""
     low = (utterance or "").lower().strip()
     if not low:
         return current_frame
 
-    book_score = 0
-    triage_score = 0
-
-    for kw in BOOKING_TRIGGERS:
-        if kw in low:
-            book_score += 3
-    if _match_from_map(low, SPECIALTY_MAP):
-        book_score += 2
-    if _match_from_map(low, CITY_MAP):
-        book_score += 2
-    if _match_from_map(low, DAY_MAP):
-        book_score += 1
-    if _match_from_map(low, VISIT_TYPE_MAP):
-        book_score += 2
-    if _extract_time_slot(low):
-        book_score += 2
-
-    for kw in TRIAGE_TRIGGERS:
-        if kw in low:
-            triage_score += 3
-    if _match_from_map(low, SYMPTOM_MAP):
-        triage_score += 2
-    if _match_from_map(low, SEVERITY_MAP):
-        triage_score += 2
-    if _match_from_map(low, RED_FLAG_MAP):
-        triage_score += 2
-    if _extract_duration_slot(low):
-        triage_score += 1
+    book_score = (
+        (3 if any(k in low for k in BOOKING_TRIGGERS) else 0)
+        + (2 if _match_from_map(low, SPECIALTY_MAP) else 0)
+        + (2 if _match_from_map(low, CITY_MAP) else 0)
+        + (2 if _match_from_map(low, VISIT_TYPE_MAP) else 0)
+        + (2 if _extract_time_slot(low) else 0)
+        + (1 if _match_from_map(low, DAY_MAP) else 0)
+    )
+    triage_score = (
+        (3 if any(k in low for k in TRIAGE_TRIGGERS) else 0)
+        + (2 if _match_from_map(low, SYMPTOM_MAP) else 0)
+        + (2 if _match_from_map(low, SEVERITY_MAP) else 0)
+        + (2 if _match_from_map(low, RED_FLAG_MAP) else 0)
+        + (1 if _extract_duration_slot(low) else 0)
+    )
 
     if book_score > triage_score and book_score >= 2:
         return "appointment_booking"
@@ -382,68 +336,38 @@ def detect_frame(utterance: str, current_frame: str | None = None) -> str | None
     return current_frame
 
 
-def is_explicit_gus_trigger(utterance: str) -> bool:
-    """Return True only when a fresh user message clearly requests a task-based GUS flow."""
-    low = (utterance or "").lower().strip()
-    if any(kw in low for kw in BOOKING_TRIGGERS):
-        return True
-    if any(kw in low for kw in TRIAGE_TRIGGERS):
-        return True
-    # Also activate appointment booking if user mentions a specialty + city/day/time
-    if _match_from_map(low, SPECIALTY_MAP) and (
-        _match_from_map(low, CITY_MAP) or _match_from_map(low, DAY_MAP) or _extract_time_slot(low)
-    ):
-        return True
-    return False
-
-
 def extract_slots(utterance: str, frame_name: str, expecting: str | None = None) -> dict[str, Any]:
-    """
-    Extract all slot values mentioned in `utterance` for `frame_name`.
-    Uses `expecting` to interpret bare short answers (e.g. "Cairo", "moderate", "no").
-    """
+    """Extract all mentioned slot values for the active frame (supports short answers via expecting)."""
     low = (utterance or "").lower().strip()
     found: dict[str, Any] = {}
 
     if frame_name == "appointment_booking":
-        spec = _match_from_map(low, SPECIALTY_MAP)
-        if spec:
-            found["specialty"] = spec
-
-        city = _match_from_map(low, CITY_MAP)
-        if city:
-            found["city"] = city
-
-        day = _match_from_map(low, DAY_MAP)
-        if day:
-            found["day"] = day
+        for slot_key, mapping in (
+            ("specialty", SPECIALTY_MAP),
+            ("city", CITY_MAP),
+            ("day", DAY_MAP),
+            ("visit_type", VISIT_TYPE_MAP),
+        ):
+            val = _match_from_map(low, mapping)
+            if val:
+                found[slot_key] = val
 
         t_slot = _extract_time_slot(utterance)
         if t_slot:
             found["time"] = t_slot
-        elif expecting == "time":
-            # Bare numeric hour like "6" or "18" when specifically asked for time
-            m_bare = re.fullmatch(r"\s*(\d{1,2})\s*", low)
-            if m_bare:
-                hr = int(m_bare.group(1))
-                if 1 <= hr <= 23:
-                    if 1 <= hr <= 7:
-                        hr += 12
-                    found["time"] = {"op": "at", "minutes": hr * 60, "hhmm": f"{hr:02d}:00", "label": f"at {hr:02d}:00"}
+        elif expecting == "time" and low.isdigit() and 1 <= int(low) <= 23:
+            hr = int(low) + (12 if 1 <= int(low) <= 7 else 0)
+            found["time"] = {"op": "at", "minutes": hr * 60, "hhmm": f"{hr:02d}:00", "label": f"at {hr:02d}:00"}
 
-        vtype = _match_from_map(low, VISIT_TYPE_MAP)
-        if vtype:
-            found["visit_type"] = vtype
-
-        # Bare answer fallback when expecting a specific slot
-        if expecting and expecting not in found and len(low.split()) <= 3:
-            if expecting == "city" and len(low) >= 3:
-                found["city"] = low.strip()
+        if expecting == "city" and "city" not in found and 3 <= len(low) <= 25:
+            found["city"] = low
 
     elif frame_name == "symptom_triage":
         sym = _match_from_map(low, SYMPTOM_MAP)
         if sym:
             found["symptom"] = sym
+        elif expecting == "symptom" and 2 <= len(low) <= 40:
+            found["symptom"] = utterance.strip()
 
         dur = _extract_duration_slot(utterance, expecting_duration=(expecting == "duration"))
         if dur:
@@ -454,53 +378,28 @@ def extract_slots(utterance: str, frame_name: str, expecting: str | None = None)
             found["severity"] = sev
 
         age = _match_from_map(low, AGE_GROUP_MAP)
-        if age:
-            # Avoid auto-filling "adult" from casual "I have..." unless explicitly stated or expected
-            if age != "adult" or expecting == "age_group" or any(w in low for w in ("adult", "بالغ", "شاب", "شابة", "لنفسي")):
-                found["age_group"] = age
+        if age and (age != "adult" or expecting == "age_group" or any(w in low for w in ("adult", "بالغ", "شاب", "لنفسي"))):
+            found["age_group"] = age
 
-        flags = [flag for flag, phrases in RED_FLAG_MAP.items() if _match_from_map(low, {flag: phrases})]
+        flags = [f for f, phrases in RED_FLAG_MAP.items() if _match_from_map(low, {f: phrases})]
         if flags:
             found["red_flags"] = ", ".join(flags)
-        elif expecting == "red_flags":
-            if any(p == low or p in low.split() or p in low for p in NO_RED_FLAGS_PHRASES):
-                found["red_flags"] = "none"
-
-        if expecting == "symptom" and "symptom" not in found and 2 <= len(low) <= 40:
-            found["symptom"] = utterance.strip()
+        elif expecting == "red_flags" and any(p in low for p in NO_RED_FLAGS_PHRASES):
+            found["red_flags"] = "none"
 
     return found
 
 
-def extract_all_frames(
-    utterance: str,
-    current_frame: str | None = None,
-    expecting: str | None = None,
-) -> dict[str, dict[str, Any]]:
-    """Extract slot values across all registered frames from a single utterance."""
-    extracted: dict[str, dict[str, Any]] = {}
-    for fname in FRAME_SCHEMAS:
-        exp = expecting if fname == current_frame else None
-        slots = extract_slots(utterance, fname, expecting=exp)
-        if slots:
-            extracted[fname] = slots
-    return extracted
-
-
 def query_db(frame_name: str, slots: dict[str, Any]) -> dict[str, Any]:
-    """Execute the task database query once a frame is completely filled."""
+    """Query clinic schedules or compute triage urgency once all 5 slots are filled."""
     if frame_name == "appointment_booking":
-        spec = slots.get("specialty")
-        city = slots.get("city")
-        day = slots.get("day")
+        spec, city, day, vtype = slots["specialty"], slots["city"], slots["day"], slots["visit_type"]
         t_obj = slots.get("time") or {}
-        vtype = slots.get("visit_type")
 
-        def _time_matches(row_min: int) -> bool:
+        def _time_ok(row_min: int) -> bool:
             if not t_obj:
                 return True
-            op = t_obj.get("op", "at")
-            target = int(t_obj.get("minutes", 0))
+            op, target = t_obj.get("op", "at"), int(t_obj.get("minutes", 0))
             if op == "after":
                 return row_min >= target
             if op == "before":
@@ -509,295 +408,164 @@ def query_db(frame_name: str, slots: dict[str, Any]) -> dict[str, Any]:
 
         exact = [
             r for r in CLINIC_DATABASE
-            if r["specialty"] == spec
-            and r["city"] == city
-            and r["day"] == day
-            and r["visit_type"] == vtype
-            and _time_matches(r["time_min"])
+            if r["specialty"] == spec and r["city"] == city and r["day"] == day
+            and r["visit_type"] == vtype and _time_ok(r["time_min"])
         ]
         if exact:
             return {"match_level": "exact", "results": exact}
 
-        # Helpful relaxed alternatives (same specialty + city OR same specialty + online)
-        relaxed = [
-            r for r in CLINIC_DATABASE
-            if r["specialty"] == spec and (r["city"] == city or r["visit_type"] == "online")
-        ]
+        # Fallback: closest clinics with same specialty in same city or online
+        relaxed = [r for r in CLINIC_DATABASE if r["specialty"] == spec and (r["city"] == city or r["visit_type"] == "online")]
         return {"match_level": "relaxed" if relaxed else "none", "results": relaxed[:3]}
 
-    if frame_name == "symptom_triage":
-        sym = str(slots.get("symptom", "")).lower()
-        sev = str(slots.get("severity", "")).lower()
-        age = str(slots.get("age_group", "")).lower()
-        flags = str(slots.get("red_flags", "none")).lower()
+    # Symptom triage urgency rules
+    sym = str(slots.get("symptom", "")).lower()
+    sev = str(slots.get("severity", "")).lower()
+    age = str(slots.get("age_group", "")).lower()
+    has_red_flags = str(slots.get("red_flags", "none")).lower() not in ("none", "", "no")
 
-        has_red_flags = flags not in ("none", "", "no")
-        high_risk_symptom = sym in ("chest_pain", "vision_changes") or (sym == "headache" and sev == "severe")
-
-        if has_red_flags or (high_risk_symptom and sev == "severe"):
-            level = "emergency"
-            rec_en = "Urgent Emergency Evaluation Recommended: Please visit the nearest emergency department or call emergency services immediately."
-            rec_ar = "تقييم طوارئ عاجل: يُنصح بالتوجه فورًا لأقرب قسم طوارئ أو الاتصال بالإسعاف نظرًا لوجود أعراض شديدة أو علامات خطورة."
-        elif sev == "severe" or age in ("child", "elderly") or sym in ("chest_pain", "dizziness", "vision_changes"):
-            level = "prompt_doctor"
-            rec_en = "Prompt Physician Review Recommended: Schedule an evaluation with a specialist or primary care doctor within 24 hours."
-            rec_ar = "يُنصح بمراجعة طبيب مختص قريبًا (خلال 24 ساعة) لتقييم الحالة بدقة، ويمكنك حجز موعد مباشرة هنا."
-        else:
-            level = "self_care"
-            rec_en = "Routine Self-Care & Monitoring: Rest, stay hydrated, and consult a pharmacist or physician if symptoms persist or worsen."
-            rec_ar = "رعاية منزلية ومتابعة: يُنصح بالراحة وشرب سوائل دافئة واستشارة الصيدلي أو الطبيب إذا استمرت الأعراض أو زادت حدتها."
-
+    if has_red_flags or (sym in ("chest_pain", "vision_changes", "headache") and sev == "severe"):
         return {
-            "urgency": level,
-            "emergency_flag": level == "emergency",
-            "recommendation_en": rec_en,
-            "recommendation_ar": rec_ar,
-            "summary": dict(slots),
+            "urgency": "emergency",
+            "emergency_flag": True,
+            "recommendation_en": "Urgent Emergency Evaluation Recommended: Please visit the nearest emergency department or call emergency services immediately.",
+            "recommendation_ar": "تقييم طوارئ عاجل: يُنصح بالتوجه فورًا لأقرب قسم طوارئ أو الاتصال بالإسعاف نظرًا لوجود أعراض شديدة أو علامات خطورة.",
         }
-
-    return {"results": []}
+    if sev == "severe" or age in ("child", "elderly") or sym in ("chest_pain", "dizziness", "vision_changes"):
+        return {
+            "urgency": "prompt_doctor",
+            "emergency_flag": False,
+            "recommendation_en": "Prompt Physician Review Recommended: Schedule an evaluation with a specialist or primary care doctor within 24 hours.",
+            "recommendation_ar": "يُنصح بمراجعة طبيب مختص قريبًا (خلال 24 ساعة) لتقييم الحالة بدقة، ويمكنك حجز موعد مباشرة هنا.",
+        }
+    return {
+        "urgency": "self_care",
+        "emergency_flag": False,
+        "recommendation_en": "Routine Self-Care & Monitoring: Rest, stay hydrated, and consult a doctor if symptoms persist or worsen.",
+        "recommendation_ar": "رعاية منزلية ومتابعة: يُنصح بالراحة وشرب سوائل دافئة واستشارة الطبيب إذا استمرت الأعراض أو زادت حدتها.",
+    }
 
 
 # --------------------------------------------------------------------------- #
 # 5. Stateful Multi-Frame Dialogue Manager (GUS Control Loop)
 # --------------------------------------------------------------------------- #
+SLOT_LABELS_AR = {
+    "specialty": "التخصص", "city": "المدينة", "day": "اليوم", "time": "الوقت", "visit_type": "نوع الكشف",
+    "symptom": "العرض", "duration": "المدة", "severity": "الشدة", "age_group": "الفئة العمرية", "red_flags": "علامات الخطورة",
+}
+
+
 def _pretty(val: Any, ar: bool) -> str:
     if isinstance(val, dict) and "label" in val:
         lbl = val["label"]
-        if ar:
-            return lbl.replace("after ", "بعد ").replace("before ", "قبل ").replace("at ", "الساعة ")
-        return lbl
+        return lbl.replace("after ", "بعد ").replace("before ", "قبل ").replace("at ", "الساعة ") if ar else lbl
     s = str(val)
-    if s in PRETTY_VALUES:
-        return PRETTY_VALUES[s][1] if ar else PRETTY_VALUES[s][0]
-    return s
+    return (PRETTY_VALUES[s][1] if ar else PRETTY_VALUES[s][0]) if s in PRETTY_VALUES else s
 
 
 class MedicalGUSAgent:
-    """Multi-frame GUS dialogue manager preserving separate slot state per frame."""
+    """GUS Frame-Based Dialogue Manager: fills 5 slots per frame, asks for the next missing slot, then queries DB."""
 
     def __init__(self, state: dict[str, Any] | None = None):
-        if state and isinstance(state, dict) and "frames" in state:
-            self.state = copy.deepcopy(state)
-        else:
-            self.state = self.empty_state()
+        self.state = copy.deepcopy(state) if (state and "frames" in state) else self.empty_state()
 
     @staticmethod
     def empty_state() -> dict[str, Any]:
         return {
             "active_frame": None,
             "expecting": None,
-            "frames": {
-                fname: {slot: None for slot in schema["slot_order"]}
-                for fname, schema in FRAME_SCHEMAS.items()
-            },
+            "frames": {f: {s: None for s in sc["slot_order"]} for f, sc in FRAME_SCHEMAS.items()},
         }
 
     def _first_missing_slot(self, frame_name: str) -> str | None:
         slots = self.state["frames"][frame_name]
-        for slot in FRAME_SCHEMAS[frame_name]["slot_order"]:
-            if slots.get(slot) is None:
-                return slot
-        return None
+        return next((s for s in FRAME_SCHEMAS[frame_name]["slot_order"] if slots.get(s) is None), None)
 
-    def _format_filled_summary(self, frame_name: str, ar: bool) -> str:
-        slot_labels_ar = {
-            "specialty": "التخصص",
-            "city": "المدينة",
-            "day": "اليوم",
-            "time": "الوقت",
-            "visit_type": "نوع الكشف",
-            "symptom": "العرض",
-            "duration": "المدة",
-            "severity": "الشدة",
-            "age_group": "الفئة العمرية",
-            "red_flags": "علامات الخطورة",
-        }
+    def _summary(self, frame_name: str, ar: bool) -> str:
         slots = self.state["frames"][frame_name]
         parts = []
         for s in FRAME_SCHEMAS[frame_name]["slot_order"]:
             if slots.get(s) is not None:
-                lbl = slot_labels_ar.get(s, s) if ar else s.replace("_", " ").title()
+                lbl = SLOT_LABELS_AR[s] if ar else s.replace("_", " ").title()
                 parts.append(f"**{lbl}**: {_pretty(slots[s], ar)}")
         return " · ".join(parts)
 
     def _format_completion(self, frame_name: str, db_out: dict[str, Any], ar: bool) -> str:
-        summary = self._format_filled_summary(frame_name, ar)
+        summary = self._summary(frame_name, ar)
         if frame_name == "appointment_booking":
-            rows = db_out.get("results", [])
-            level = db_out.get("match_level", "none")
-            if ar:
-                header = "### نتائج البحث في جدول العيادات"
-                if level == "exact":
-                    lines = [f"{header}\nتم إيجاد مواعيد مطابقة لطلبك ({summary}):\n"]
-                elif level == "relaxed":
-                    lines = [f"{header}\nلم نجد موعدًا مطابقًا تمامًا لطلبك ({summary})، لكن إليك أقرب البدائل المتاحة:\n"]
-                else:
-                    return f"{header}\nللأسف لا توجد مواعيد متاحة حاليًا تطابق ({summary}). يمكنك تجربة يوم أو مدينة أخرى."
-                for r in rows:
-                    lines.append(
-                        f"- **{r['doctor']}** ({_pretty(r['specialty'], True)}) - {r['clinic']} | "
-                        f"{_pretty(r['city'], True)} | {_pretty(r['day'], True)} الساعة **{r['time_str']}** ({_pretty(r['visit_type'], True)})"
-                    )
-                return "\n".join(lines)
-            else:
-                header = "### Available Clinic Appointments"
-                if level == "exact":
-                    lines = [f"{header}\nMatching appointments found for ({summary}):\n"]
-                elif level == "relaxed":
-                    lines = [f"{header}\nNo exact slot matched ({summary}), here are the closest available options:\n"]
-                else:
-                    return f"{header}\nNo clinics matched ({summary}). Try another day, time, or city."
-                for r in rows:
-                    lines.append(
-                        f"- **{r['doctor']}** ({_pretty(r['specialty'], False)}) - {r['clinic']} | "
-                        f"{_pretty(r['city'], False)} | {_pretty(r['day'], False)} at **{r['time_str']}** ({_pretty(r['visit_type'], False)})"
-                    )
-                return "\n".join(lines)
-
-        # symptom_triage completion
-        if ar:
-            return (
-                f"### ملخص تقييم الأعراض المبدئي\n"
-                f"{summary}\n\n"
-                f"**التوصية الطبية:** {db_out['recommendation_ar']}\n\n"
-                f"*(تقييم إرشادي مبدئي فقط ولا يغني عن الكشف الطبي. يمكنك أيضًا كتابة 'احجز دكتور' لحجز موعد مناسب.)*"
+            rows, level = db_out["results"], db_out["match_level"]
+            if level == "none":
+                return (
+                    f"### نتائج البحث في جدول العيادات\nلا توجد مواعيد متاحة تطابق ({summary}). جرب يومًا أو مدينة أخرى."
+                    if ar else f"### Available Clinic Appointments\nNo clinics matched ({summary}). Try another day or city."
+                )
+            intro = (
+                f"### نتائج البحث في جدول العيادات\n{'تم إيجاد مواعيد مطابقة' if level == 'exact' else 'أقرب البدائل المتاحة'} لطلبك ({summary}):\n"
+                if ar else f"### Available Clinic Appointments\n{'Matching appointments' if level == 'exact' else 'Closest available options'} for ({summary}):\n"
             )
-        return (
-            f"### Preliminary Symptom Triage Summary\n"
-            f"{summary}\n\n"
-            f"**Clinical Guidance:** {db_out['recommendation_en']}\n\n"
-            f"*(Educational intake summary only, not a medical diagnosis. You can also ask to book a doctor appointment here.)*"
-        )
+            lines = [intro]
+            for r in rows:
+                lines.append(
+                    f"- **{r['doctor']}** ({_pretty(r['specialty'], ar)}) - {r['clinic']} | "
+                    f"{_pretty(r['city'], ar)} | {_pretty(r['day'], ar)} **{r['time_str']}** ({_pretty(r['visit_type'], ar)})"
+                )
+            return "\n".join(lines)
+
+        # symptom_triage result
+        if ar:
+            return f"### ملخص تقييم الأعراض المبدئي\n{summary}\n\n**التوصية الطبية:** {db_out['recommendation_ar']}"
+        return f"### Preliminary Symptom Triage Summary\n{summary}\n\n**Clinical Guidance:** {db_out['recommendation_en']}"
 
     def step(self, utterance: str) -> dict[str, Any]:
-        """Process one user turn through the GUS multi-frame dialogue state loop."""
+        """Run one turn of the GUS control loop: detect frame -> extract slots -> complete or ask next slot."""
         ar = _is_arabic(utterance)
         low = (utterance or "").lower().strip()
 
-        # Cancel / exit active task cleanly
+        # 1. Cancel / reset request
         if any(kw == low or (len(low.split()) <= 3 and kw in low) for kw in CANCEL_TRIGGERS):
             self.state = self.empty_state()
-            msg = (
-                "تم إلغاء الجلسة التفاعلية الحالية. يمكنك سؤالي أي سؤال طبي أو بدء طلب جديد في أي وقت."
-                if ar
-                else "Cancelled the current intake flow. Feel free to ask any medical question or start a new request anytime."
-            )
-            return {
-                "handled": True,
-                "answer": msg,
-                "active_frame": None,
-                "completed_frames": [],
-                "emergency_flag": False,
-                "dialogue_state": self.state,
-            }
+            msg = "تم إلغاء الجلسة الحالية. يمكنك بدء حجز أو تقييم جديد في أي وقت." if ar else "Cancelled. You can start a new booking or triage anytime."
+            return {"handled": True, "answer": msg, "active_frame": None, "completed_frames": [], "emergency_flag": False, "dialogue_state": self.state}
 
-        prev_frame = self.state.get("active_frame")
-        prev_expecting = self.state.get("expecting")
+        # 2. Detect active frame (supports switching between booking and triage)
+        frame = detect_frame(utterance, current_frame=self.state.get("active_frame"))
+        if frame is None:
+            return {"handled": False, "answer": "", "active_frame": None, "completed_frames": [], "emergency_flag": False, "dialogue_state": self.state}
 
-        # 1. Detect target frame (supports switching between frames!)
-        target_frame = detect_frame(utterance, current_frame=prev_frame)
-        if target_frame is None:
-            return {
-                "handled": False,
-                "answer": "",
-                "active_frame": None,
-                "completed_frames": [],
-                "emergency_flag": False,
-                "dialogue_state": self.state,
-            }
+        # 3. Extract slots from user's message and save them into state
+        new_slots = extract_slots(utterance, frame, expecting=self.state.get("expecting"))
+        self.state["frames"][frame].update(new_slots)
 
-        # 2. Extract slots across BOTH frames (handles dual-frame sentences too!)
-        all_extracted = extract_all_frames(utterance, current_frame=target_frame, expecting=prev_expecting)
-
-        # If user is in an active frame but asks an unrelated open-ended medical question
-        # with no matching slots, gracefully hand off to Hybrid Medical RAG
-        if (
-            prev_frame is not None
-            and not all_extracted
-            and not is_explicit_gus_trigger(utterance)
-            and (
-                "?" in utterance
-                or "؟" in utterance
-                or re.match(r"^(what|how|why|when|can i|should i|is |are |ما |إيه |ايه |كيف |إزاي |ازاي |لماذا |هل )", low)
-            )
-        ):
-            return {
-                "handled": False,
-                "answer": "",
-                "active_frame": prev_frame,
-                "completed_frames": [],
-                "emergency_flag": False,
-                "dialogue_state": self.state,
-            }
-
-        for fname, new_slots in all_extracted.items():
-            for k, v in new_slots.items():
-                self.state["frames"][fname][k] = v
-
-        # 3. Check if any frame just completed
-        completed_outputs: list[str] = []
-        completed_frames: list[str] = []
-        emergency = False
-
-        # Prioritize checking target_frame first, then any other frame that received slots
-        frames_to_check = [target_frame] + [f for f in all_extracted if f != target_frame]
-        for fname in frames_to_check:
-            if self._first_missing_slot(fname) is None:
-                db_out = query_db(fname, self.state["frames"][fname])
-                if db_out.get("emergency_flag"):
-                    emergency = True
-                completed_outputs.append(self._format_completion(fname, db_out, ar))
-                completed_frames.append(fname)
-                # Reset only the completed frame so other in-progress frames remain intact!
-                self.state["frames"][fname] = {s: None for s in FRAME_SCHEMAS[fname]["slot_order"]}
-
-        # 4. Determine next frame/slot to ask for
-        next_frame: str | None = None
-        if target_frame not in completed_frames:
-            next_frame = target_frame
-        else:
-            # If another frame still has partially filled slots, resume it cleanly!
-            for other in FRAME_SCHEMAS:
-                if other != target_frame and any(v is not None for v in self.state["frames"][other].values()):
-                    next_frame = other
-                    break
-
-        if next_frame is None:
+        # 4. If all 5 slots are filled -> query DB & return final result; else ask for the first missing slot
+        missing = self._first_missing_slot(frame)
+        if missing is None:
+            db_out = query_db(frame, self.state["frames"][frame])
+            answer = self._format_completion(frame, db_out, ar)
+            self.state["frames"][frame] = {s: None for s in FRAME_SCHEMAS[frame]["slot_order"]}
             self.state["active_frame"] = None
             self.state["expecting"] = None
             return {
                 "handled": True,
-                "answer": "\n\n---\n\n".join(completed_outputs),
+                "answer": answer,
                 "active_frame": None,
-                "completed_frames": completed_frames,
-                "emergency_flag": emergency,
+                "completed_frames": [frame],
+                "emergency_flag": bool(db_out.get("emergency_flag", False)),
                 "dialogue_state": self.state,
             }
 
-        missing = self._first_missing_slot(next_frame)
-        self.state["active_frame"] = next_frame
+        self.state["active_frame"] = frame
         self.state["expecting"] = missing
-
-        schema = FRAME_SCHEMAS[next_frame]
-        q_text = schema["slots"][missing]["q_ar" if ar else "q_en"]
-        filled_str = self._format_filled_summary(next_frame, ar)
+        schema = FRAME_SCHEMAS[frame]
         title = schema["title_ar" if ar else "title_en"]
-
-        parts: list[str] = []
-        if completed_outputs:
-            parts.extend(completed_outputs)
-        if filled_str:
-            prefix = f"**{title}** ({filled_str})\n\n" if ar else f"**{title}** ({filled_str})\n\n"
-        else:
-            prefix = f"**{title}**\n\n"
-        parts.append(prefix + q_text)
+        question = schema["slots"][missing]["q_ar" if ar else "q_en"]
+        filled = self._summary(frame, ar)
+        answer = f"**{title}** ({filled})\n\n{question}" if filled else f"**{title}**\n\n{question}"
 
         return {
             "handled": True,
-            "answer": "\n\n---\n\n".join(parts),
-            "active_frame": next_frame,
-            "completed_frames": completed_frames,
-            "emergency_flag": emergency,
+            "answer": answer,
+            "active_frame": frame,
+            "completed_frames": [],
+            "emergency_flag": False,
             "dialogue_state": self.state,
         }
