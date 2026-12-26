@@ -1,7 +1,7 @@
 """CareVision AI
 Bilingual (Arabic + English) clinical brain imaging and medical consultation platform.
 
-Views: welcome  ->  consult (medical chat)  |  neuro (brain scan studio + neurology assistant)
+Views: welcome  ->  consult (medical chat)  |  neuro (brain scan studio + neurology assistant)  |  booking (doctor appointment & triage)
 Run:   streamlit run app.py        (requires Streamlit 1.68+)
 """
 from __future__ import annotations
@@ -43,11 +43,13 @@ API_BASE_URL = os.getenv("CAREVISION_API_URL", "").strip().rstrip("/")
 try:
     from rag.pipeline import NeuroVisionRAG
     from rag.config import RAGConfig
+    from rag.dialogue_manager import FRAME_SCHEMAS, MedicalGUSAgent
     from rag.guardrails import is_greeting
     from rag.llm import GeminiLLM, GroqLLM, ExtractiveFallbackLLM, create_llm  # noqa: F401
     from rag.voice import transcribe_audio
 except Exception:  # pragma: no cover
-    NeuroVisionRAG = RAGConfig = GroqLLM = ExtractiveFallbackLLM = None
+    NeuroVisionRAG = RAGConfig = GroqLLM = ExtractiveFallbackLLM = MedicalGUSAgent = None
+    FRAME_SCHEMAS = {}
     is_greeting = lambda _t: False
     transcribe_audio = None
 
@@ -86,6 +88,7 @@ ICONS = {
     "upload": '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
     "chat": '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+    "calendar": '<rect x="3" y="4" width="18" height="18" rx="2.5" ry="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/>',
 }
 
 
@@ -158,8 +161,11 @@ button:disabled{opacity:.45;}
 .hero h1{font-size:2.7rem;line-height:1.15;font-weight:800;margin:.2rem 0 .9rem;}
 .hero p{font-size:1.08rem;line-height:1.65;color:var(--ink2);margin:0 auto;max-width:620px;}
 .hero .ar{font-family:'Cairo',sans-serif;font-size:1.05rem;color:var(--muted);margin-top:.7rem;}
-.st-key-card_consult,.st-key-card_neuro{background:#fff;border:1px solid var(--line);border-radius:26px;padding:2.1rem 2.1rem 1.7rem;box-shadow:var(--shadow);gap:.9rem;transition:border-color .2s,box-shadow .2s;}
-.st-key-card_consult:hover,.st-key-card_neuro:hover{border-color:#9CC4BE;box-shadow:0 2px 4px rgba(20,48,46,.05),0 18px 44px rgba(30,111,104,.12);}
+.st-key-card_consult,.st-key-card_neuro,.st-key-card_booking{background:#fff;border:1px solid var(--line);border-radius:26px;padding:1.8rem 1.7rem 1.5rem;box-shadow:var(--shadow);gap:.85rem;transition:border-color .2s,box-shadow .2s;}
+.st-key-card_consult:hover,.st-key-card_neuro:hover,.st-key-card_booking:hover{border-color:#9CC4BE;box-shadow:0 2px 4px rgba(20,48,46,.05),0 18px 44px rgba(30,111,104,.12);}
+.slot-bar{display:flex;flex-wrap:wrap;gap:.5rem;margin:.3rem 0 1rem;padding:.7rem .95rem;background:#fff;border:1px solid var(--line);border-radius:14px;}
+.slot-chip{font-size:.8rem;font-weight:600;color:var(--muted);background:var(--sage);border:1px solid var(--line);border-radius:999px;padding:.25rem .72rem;}
+.slot-chip.filled{background:var(--teal-s);border-color:#9CC4BE;color:var(--teal-d);}
 .oc-icon{width:56px;height:56px;border-radius:16px;background:var(--teal-s);color:var(--teal);display:flex;align-items:center;justify-content:center;margin-bottom:1.1rem;}
 .oc-title{font-size:1.55rem;font-weight:750;color:var(--ink);line-height:1.2;}
 .oc-ar{font-family:'Cairo',sans-serif;font-size:1.05rem;color:var(--teal);margin-top:.25rem;font-weight:600;}
@@ -271,12 +277,13 @@ a.src:hover{border-color:var(--teal);}
 HIDE_SIDEBAR_CSS = """
 <style>
 [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stExpandSidebarButton"],[data-testid="collapsedControl"]{display:none!important;}
-.block-container{max-width:1080px;}
+.block-container{max-width:1180px;}
 </style>
 """
 WIDTH_CSS = {
     "consult": "<style>.block-container{max-width:900px;}</style>",
     "neuro": "<style>.block-container{max-width:1120px;}</style>",
+    "booking": "<style>.block-container{max-width:900px;}</style>",
 }
 
 
@@ -400,6 +407,8 @@ def init_state() -> None:
     ss.setdefault("last_voice_hash", None)
     ss.setdefault("voice_notice", None)
     ss.setdefault("link_scan", True)
+    ss.setdefault("booking_msgs", [])
+    ss.setdefault("booking_state", None)
 
 
 def go(view: str) -> None:
@@ -649,7 +658,14 @@ def render_sidebar(kind: str) -> None:
                   type="primary" if kind == "general" else "secondary", width="stretch")
         c2.button("Brain scan", key="ws_neuro", on_click=go, args=("neuro",),
                   type="primary" if kind == "neuro" else "secondary", width="stretch")
+        st.button("Book a Doctor", icon=":material/calendar_month:", key="ws_booking", on_click=go, args=("booking",),
+                  type="primary" if kind == "booking" else "secondary", width="stretch")
         st.write("")
+        if kind == "booking":
+            st.button("+ Reset Booking", key="reset_booking_side", on_click=reset_booking, width="stretch")
+            H('<div class="side-empty">Guided doctor scheduling across specialties (General Medicine, Cardiology, Neurology, Radiology, ENT) and symptom triage in English or Arabic.</div>')
+            H('<div class="side-foot">Educational scheduling demo. In emergencies, contact local emergency services immediately.</div>')
+            return
         st.button("+ New Consultation" if kind == "general" else "+ New Neurology Chat",
                   key=f"new_{kind}", on_click=new_chat, args=(kind,), width="stretch")
         H(f'<div class="side-label">{"Recent consultations" if kind == "general" else "Recent neurology chats"}</div>')
@@ -1126,11 +1142,12 @@ def render_results(scan: dict) -> None:
         H('<div class="sec-t" style="font-size:1.02rem;margin-top:.6rem">Class probabilities</div>')
         H(prob_bars(probs, flagged, thresholds=res.get("thresholds")))
 
-    a, b, c = st.columns([1.5, 1, 0.55], gap="small")
-    a.button("Explain Scan in Neurology Chat", key="explain", type="primary", on_click=explain_scan, width="stretch")
-    b.download_button("Download Report (.md)", data=build_report(scan), key="dl_report",
+    a, b, d, c = st.columns([1.35, 0.95, 0.85, 0.5], gap="small")
+    a.button("Explain in Neuro Chat", key="explain", type="primary", on_click=explain_scan, width="stretch")
+    b.download_button("Download Report", data=build_report(scan), key="dl_report",
                       file_name=f"carevision_report_{datetime.now():%Y%m%d_%H%M}.md",
                       mime="text/markdown", width="stretch")
+    d.button("Book Doctor", icon=":material/calendar_month:", key="book_from_scan", on_click=go, args=("booking",), width="stretch")
     c.button("Clear", key="clear_scan", on_click=clear_scan, width="stretch")
 
 
@@ -1230,6 +1247,126 @@ def render_neuro() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Doctor Appointment Booking & Symptom Triage (GUS Frame-Based Agent)
+# --------------------------------------------------------------------------- #
+BOOKING_STARTERS = [
+    "Book a neurology doctor in Cairo after 6 pm on Friday",
+    "عايز أحجز دكتور باطنة في الجيزة يوم الأحد بعد الساعة 5",
+    "Book an online cardiology consultation on Monday before 4 pm",
+    "عندي صداع شديد ودوخة بقالهم يومين، محتاج تقييم للأعراض",
+]
+
+BOOKING_SLOT_LABELS = {
+    "appointment_booking": [
+        ("specialty", "Specialty"),
+        ("city", "City"),
+        ("day", "Day"),
+        ("time", "Time"),
+        ("visit_type", "Visit Type"),
+    ],
+    "symptom_triage": [
+        ("symptom", "Symptom"),
+        ("duration", "Duration"),
+        ("severity", "Severity"),
+        ("age_group", "Age Group"),
+        ("red_flags", "Red Flags"),
+    ],
+}
+
+
+def reset_booking() -> None:
+    st.session_state.booking_msgs = []
+    st.session_state.booking_state = None
+
+
+def step_booking(text: str) -> None:
+    msg = (text or "").strip()
+    if not msg:
+        return
+    st.session_state.booking_msgs.append({"role": "user", "content": msg})
+    out = None
+    if API_BASE_URL and httpx is not None:
+        try:
+            r = httpx.post(
+                f"{API_BASE_URL}/api/v1/dialogue/step",
+                json={"message": msg, "dialogue_state": st.session_state.booking_state},
+                timeout=45.0,
+            )
+            r.raise_for_status()
+            out = r.json()
+        except Exception:
+            out = None
+    if out is None and MedicalGUSAgent is not None:
+        agent = MedicalGUSAgent(st.session_state.booking_state)
+        out = agent.step(msg)
+        if not out.get("handled"):
+            state = out.get("dialogue_state") or MedicalGUSAgent.empty_state()
+            state["active_frame"] = "appointment_booking"
+            out = MedicalGUSAgent(state).step(msg)
+    if out:
+        st.session_state.booking_state = out.get("dialogue_state")
+        st.session_state.booking_msgs.append({
+            "role": "assistant",
+            "content": out.get("answer") or friendly_error(msg),
+            "emergency": bool(out.get("emergency_flag", False)),
+        })
+    else:
+        st.session_state.booking_msgs.append({
+            "role": "assistant",
+            "content": friendly_error(msg),
+            "emergency": False,
+        })
+
+
+def render_booking_slots() -> None:
+    bstate = st.session_state.booking_state or {}
+    active_frame = bstate.get("active_frame") or "appointment_booking"
+    frames = bstate.get("frames") or {}
+    slots_obj = frames.get(active_frame) or {}
+    meta = BOOKING_SLOT_LABELS.get(active_frame, BOOKING_SLOT_LABELS["appointment_booking"])
+    chips = []
+    for key, label in meta:
+        val = slots_obj.get(key)
+        if val:
+            vtxt = val.get("label", str(val)) if isinstance(val, dict) else str(val)
+            chips.append(f'<span class="slot-chip filled">{esc(label)}: {esc(vtxt)}</span>')
+        else:
+            chips.append(f'<span class="slot-chip">{esc(label)}</span>')
+    H(f'<div class="slot-bar">{"".join(chips)}</div>')
+
+
+def render_booking() -> None:
+    header(
+        "calendar",
+        "Doctor Appointment & Symptom Triage",
+        "Book doctors across specialties or triage symptoms step-by-step in English or Arabic.",
+    )
+    render_booking_slots()
+    msgs = st.session_state.booking_msgs
+    if not msgs:
+        H(
+            f'<div class="empty"><div class="ei">{svg("calendar", 28)}</div>'
+            '<h2>Schedule a Doctor or Check Symptoms</h2>'
+            '<small>Tell us specialty, city, day &amp; time in one sentence or step-by-step (English or Arabic).</small></div>'
+        )
+        cols = st.columns(2, gap="small")
+        for i, prompt in enumerate(BOOKING_STARTERS):
+            with cols[i % 2]:
+                with st.container(key=f"starter_booking_{i}"):
+                    st.button(prompt, key=f"st_btn_booking_{i}", on_click=step_booking, args=(prompt,), width="stretch")
+    for i, m in enumerate(msgs):
+        render_message("booking", i, m)
+
+    text = st.chat_input(
+        "e.g., Neurology doctor in Cairo after 6 pm on Friday  /  احجز دكتور في القاهرة يوم الجمعة",
+        key="ci_booking",
+    )
+    if text:
+        step_booking(text)
+        st.rerun()
+
+
+# --------------------------------------------------------------------------- #
 # Welcome
 # --------------------------------------------------------------------------- #
 def option_card(icon: str, title: str, desc: str, chips: list[str]) -> None:
@@ -1241,20 +1378,26 @@ def option_card(icon: str, title: str, desc: str, chips: list[str]) -> None:
 def render_welcome() -> None:
     H(f'<div class="hero"><div class="mark">{logo(60)}</div>'
       '<h1>Where Medical Vision Meets Clear Care</h1>'
-      '<p>Trusted medical consultations and explainable brain scan screening, designed for clarity.</p></div>')
-    c1, c2 = st.columns(2, gap="large")
+      '<p>Trusted medical consultations, explainable brain scan screening, and guided doctor booking.</p></div>')
+    c1, c2, c3 = st.columns(3, gap="medium")
     with c1:
         with st.container(key="card_consult"):
             option_card("stethoscope", "Medical Consultation",
                         "Talk through everyday symptoms, chronic conditions, lab tests, medications, and nutrition in English or Arabic.",
-                        ["Symptoms", "Chronic conditions", "Lab tests", "Medications", "Nutrition"])
+                        ["Symptoms", "Lab tests", "Medications", "Voice input"])
             st.button("Start a consultation", key="go_consult", type="primary", on_click=go, args=("consult",), width="stretch")
     with c2:
         with st.container(key="card_neuro"):
             option_card("scan", "Brain Scan & Neurology",
-                        "Screen a head CT or brain MRI with visual Grad-CAM heatmaps, then discuss the findings with a dedicated neurology assistant.",
-                        ["Head CT", "Brain MRI", "Grad-CAM heatmaps", "Neurology assistant"])
-            st.button("Open the brain scan studio", key="go_neuro", type="primary", on_click=go, args=("neuro",), width="stretch")
+                        "Screen a head CT or brain MRI with visual Grad-CAM heatmaps, then discuss the findings with a neurology assistant.",
+                        ["Head CT", "Brain MRI", "Grad-CAM", "Neurology chat"])
+            st.button("Open brain scan studio", key="go_neuro", type="primary", on_click=go, args=("neuro",), width="stretch")
+    with c3:
+        with st.container(key="card_booking"):
+            option_card("calendar", "Book a Doctor & Triage",
+                        "Schedule appointments across medical specialties or run quick guided symptom triage in English or Arabic.",
+                        ["All specialties", "Clinic & Online", "Time filters", "Symptom triage"])
+            st.button("Book a doctor", key="go_booking", type="primary", on_click=go, args=("booking",), width="stretch")
     H('<div class="trust">'
       '<div class="trust-row"><span>WHO</span><span>NHS</span><span>NIH MedlinePlus</span><span>NIH NINDS</span><span>RSNA</span></div>'
       '<div class="trust-d" dir="rtl" lang="ar" style="font-family:Cairo,sans-serif">'
@@ -1273,6 +1416,9 @@ def main() -> None:
     elif view == "consult":
         render_sidebar("general")
         render_consult()
+    elif view == "booking":
+        render_sidebar("booking")
+        render_booking()
     else:
         render_sidebar("neuro")
         render_neuro()
