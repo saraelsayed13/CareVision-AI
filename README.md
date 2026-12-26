@@ -20,7 +20,8 @@ Explainable brain CT/MRI screening paired with a bilingual Arabic/English medica
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 <br/>
-<img width="1601" height="937" alt="image" src="https://github.com/user-attachments/assets/307539aa-fd36-4902-816c-5949535aaef6" />
+<img width="1542" height="934" alt="image" src="https://github.com/user-attachments/assets/ee3e1cfb-4d30-4bd0-9752-23d10d348baa" />
+
 
 </div>
 
