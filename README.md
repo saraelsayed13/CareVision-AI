@@ -20,7 +20,7 @@ Explainable brain CT/MRI screening paired with a bilingual Arabic/English medica
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 <br/>
-<img width="90%" alt="CareVision AI Web Interface" src="https://github.com/user-attachments/assets/cd884697-5ef1-47bd-a3f4-e54e08c2eaad" />
+<img width="1601" height="937" alt="image" src="https://github.com/user-attachments/assets/307539aa-fd36-4902-816c-5949535aaef6" />
 
 </div>
 
