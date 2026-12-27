@@ -182,12 +182,12 @@ NO_RED_FLAGS_PHRASES = [
 BOOKING_TRIGGERS = [
     "book", "appointment", "schedule", "reserve", "clinic", "visit", "see a doctor",
     "find a doctor", "doctor in", "neurologist in",
-    "احجز", "حجز", "موعد", "معاد", "عيادة", "عياده", "عايز دكتور", "عايزة دكتور", "دكتور في",
+    "احجز", "حجز", "موعد", "معاد", "ميعاد", "عياده", "عايز دكتور", "عايزه دكتور", "دكتور في", "حجز طبيب", "حجز دكتور",
 ]
 
 TRIAGE_TRIGGERS = [
-    "symptom check", "check my symptoms", "triage", "assess my symptoms", "evaluate my symptoms",
-    "تقييم أعراض", "تقييم اعراض", "فحص أعراض", "فحص اعراض", "قيّم أعراضي", "قيم اعراضي", "تقييم لأعراض",
+    "symptom", "symptoms", "triage", "check my health", "not feeling well", "feel sick",
+    "تقييم", "اعراض", "الاعراض", "اعراضي", "فحص اعراض", "قيم اعراضي", "تعبان", "تعبانه", "شكوي",
 ]
 
 CANCEL_TRIGGERS = [
@@ -237,67 +237,75 @@ def _is_arabic(text: str) -> bool:
     return bool(re.search(r"[\u0600-\u06FF]", text or ""))
 
 
+def _norm_text(text: str) -> str:
+    """Lowercase and normalize common Arabic letter variants (أ/إ/آ -> ا, ة -> ه, ى -> ي)."""
+    s = (text or "").lower().strip()
+    s = re.sub(r"[\u064B-\u065F\u0670]", "", s)
+    return s.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
+
+
 def _match_from_map(low: str, mapping: dict[str, list[str]]) -> str | None:
+    norm = _norm_text(low)
     for canonical, phrases in mapping.items():
         for p in phrases:
-            if re.search(r"[\u0600-\u06FF]", p):
-                if p in low:
+            pn = _norm_text(p)
+            if re.search(r"[\u0600-\u06FF]", pn):
+                if pn in norm:
                     return canonical
             else:
-                if re.search(rf"\b{re.escape(p)}\b", low):
+                if re.search(rf"\b{re.escape(pn)}\b", norm):
                     return canonical
     return None
 
 
 def _extract_time_slot(text: str) -> dict[str, Any] | None:
     """Extract time constraint (after / before / at) into minutes & HH:MM."""
-    low = text.lower()
-    m = re.search(
-        r"(after|before|at|around|from|بعد|قبل|الساعة|الساعه)?\s*(?:الساعة|الساعه)?\s*"
-        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm|صباحا|صباحاً|مساء|مساءً)?",
-        low,
+    low = _norm_text(text)
+    pattern = re.compile(
+        r"(after|before|at|around|from|بعد|قبل|الساعه)?\s*(?:الساعه)?\s*"
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm|صباحا|مساء)?"
     )
-    if not m:
-        return None
+    for m in pattern.finditer(low):
+        op_raw, h_str, min_str, suffix = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
+        if not (op_raw or min_str or suffix):
+            continue  # Ignore plain numbers like "3 days"
+        if not suffix and not min_str and re.match(r"^\s*(?:days?|weeks?|months?|hours?|ايام|اسبوع|ساعات)", low[m.end():]):
+            continue  # Ignore durations like "3 days"
 
-    op_raw, h_str, min_str, suffix = m.group(1) or "", m.group(2), m.group(3), m.group(4) or ""
-    if not (op_raw or min_str or suffix):
-        return None  # Ignore plain numbers like "3 days"
-    if not suffix and not min_str and re.match(r"^\s*(?:days?|weeks?|months?|hours?|أيام|ايام|أسبوع|ساعات)", low[m.end():]):
-        return None  # Ignore durations like "after 3 days"
+        hour, minute = int(h_str), int(min_str or 0)
+        if hour > 23 or minute > 59:
+            continue
 
-    hour, minute = int(h_str), int(min_str or 0)
-    if hour > 23 or minute > 59:
-        return None
+        if op_raw in ("after", "from", "بعد"):
+            op = "after"
+        elif op_raw in ("before", "قبل"):
+            op = "before"
+        else:
+            op = "at"
 
-    # Determine comparison operator: after / before / at
-    if op_raw in ("after", "from", "بعد"):
-        op = "after"
-    elif op_raw in ("before", "قبل"):
-        op = "before"
-    else:
-        op = "at"
+        if suffix in ("pm", "مساء") and 1 <= hour <= 11:
+            hour += 12
+        elif suffix in ("am", "صباحا") and hour == 12:
+            hour = 0
+        elif not suffix and 1 <= hour <= 7 and op in ("after", "at"):
+            hour += 12  # Assume afternoon/evening for typical clinic hours (1..7)
 
-    # Convert 12-hour clock to 24-hour clock
-    if suffix in ("pm", "مساء", "مساءً") and 1 <= hour <= 11:
-        hour += 12
-    elif suffix in ("am", "صباحا", "صباحاً") and hour == 12:
-        hour = 0
-    elif not suffix and 1 <= hour <= 7 and op in ("after", "at"):
-        hour += 12  # Assume afternoon/evening for typical clinic hours (1..7)
-
-    hhmm = f"{hour:02d}:{minute:02d}"
-    return {"op": op, "minutes": hour * 60 + minute, "hhmm": hhmm, "label": f"{op} {hhmm}"}
+        hhmm = f"{hour:02d}:{minute:02d}"
+        return {"op": op, "minutes": hour * 60 + minute, "hhmm": hhmm, "label": f"{op} {hhmm}"}
+    return None
 
 
 def _extract_duration_slot(text: str, expecting_duration: bool = False) -> str | None:
     """Extract symptom duration in English or Arabic (e.g., '3 days', 'يومين')."""
-    low = text.lower().strip()
+    low = _norm_text(text)
     m_en = re.search(r"\b(\d+|a|an|one|two|three|four|five)\s*(hours?|hrs?|days?|weeks?|months?)\b|today|yesterday", low)
     if m_en:
         return m_en.group(0)
 
-    m_ar = re.search(r"\d+\s*(?:ساعة|ساعات|يوم|أيام|ايام|أسبوع|اسبوع|شهر)|ساعتين|يومين|أسبوعين|اسبوعين|من امبارح|من الصبح|النهاردة", low)
+    # Ignore clock expressions ("الساعه 6") and weekday phrases ("يوم الجمعه") when extracting durations
+    low_clean = re.sub(r"(?:بعد|قبل)?\s*الساعه\s*\d{1,2}(?::\d{2})?", " ", low)
+    low_clean = re.sub(r"يوم\s+(?:السبت|الاحد|الاثنين|الثلاثاء|التلات|الاربعاء|الخميس|الجمعه)", " ", low_clean)
+    m_ar = re.search(r"\d+\s*(?:ساعه|ساعات|يوم|ايام|اسبوع|شهر)|ساعتين|يومين|اسبوعين|من امبارح|من الصبح|النهارده", low_clean)
     if m_ar:
         return m_ar.group(0)
 
@@ -309,7 +317,7 @@ def _extract_duration_slot(text: str, expecting_duration: bool = False) -> str |
 # --------------------------------------------------------------------------- #
 def detect_frame(utterance: str, current_frame: str | None = None) -> str | None:
     """Score whether utterance belongs to appointment_booking or symptom_triage."""
-    low = (utterance or "").lower().strip()
+    low = _norm_text(utterance)
     if not low:
         return current_frame
 
